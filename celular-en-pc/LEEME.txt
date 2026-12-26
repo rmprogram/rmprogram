@@ -1,0 +1,41 @@
+MI CELULAR EN LA PC
+
+Muestra la pantalla de tu celular Android en Windows y te deja controlarla con el mouse y el teclado.
+
+ANTES DE EMPEZAR
+Extrae todo el ZIP (clic derecho, "Extraer todo"). No funciona si lo abres desde dentro del ZIP.
+
+PRIMERA VEZ, EN EL CELULAR
+1. Abre Ajustes, toca la lupa y busca "Número de compilación". Tócalo 7 veces seguidas.
+2. Vuelve a Ajustes, busca "Depuración USB" y actívala.
+3. Conecta el celular a la PC con un cable USB que sirva para pasar archivos.
+4. En el celular marca "Permitir siempre desde esta computadora" y toca Permitir.
+
+USO
+Abre "Mi celular en la PC.exe". Cuando el punto esté verde, pulsa "Ver y controlar".
+Si Windows muestra "Windows protegió su PC", pulsa "Más información" y "Ejecutar de todas formas".
+Sale porque el programa no tiene una firma digital de pago.
+
+SIN CABLE
+Con el cable puesto y el celular en la misma red WiFi que la PC, pulsa "Conectar por WiFi" y luego desconecta el cable.
+Las siguientes veces puedes pulsar ese botón sin cable. Si reinicias el celular, repite el paso con el cable.
+Al terminar en una red que no es tuya, pulsa "Apagar WiFi".
+
+EN LA PANTALLA DEL CELULAR
+Clic derecho             Atrás
+Clic con la rueda        Inicio
+Alt + S                  Apps abiertas
+Alt + F                  Pantalla completa
+Alt + O                  Apaga la pantalla del celular (Alt + Mayús + O la enciende)
+Ctrl + C, Ctrl + V       Copiar y pegar entre la PC y el celular
+Arrastrar un archivo     Lo copia a la carpeta Download del celular
+
+El sonido del celular sale por la PC mientras la pantalla está abierta.
+Los videos se guardan en Videos\Celular.
+Las apps de bancos y las contraseñas pueden verse en negro: Android las protege.
+
+SI ALGO FALLA
+Mira el archivo registro.txt de esta carpeta: ahí queda el detalle del error.
+
+La carpeta "motor" contiene scrcpy 5.2 (https://github.com/Genymobile/scrcpy), de Genymobile y Romain Vimont,
+con licencia Apache 2.0. El texto de la licencia está en motor\LICENSE.txt.
