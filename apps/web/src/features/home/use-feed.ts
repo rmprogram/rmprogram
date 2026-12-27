@@ -5,6 +5,7 @@ import { toastError } from '../../components/toast-store.ts'
 import { api } from '../../lib/api.ts'
 import { keys, queryClient } from '../../lib/query.ts'
 import { createFeedLoader, type FeedLoader } from './feed-pages.ts'
+import { shownMemory } from './shown.ts'
 
 const loaders = new Map<string, FeedLoader>()
 
@@ -12,7 +13,7 @@ function loaderFor(category: string | undefined, fresh = false): FeedLoader {
   const name = category ?? ''
   const known = fresh ? undefined : loaders.get(name)
   if (known) return known
-  const loader = createFeedLoader((exclude) => api.feed({ category, exclude }))
+  const loader = createFeedLoader((ask) => api.feed({ category, ...ask }), shownMemory)
   loaders.set(name, loader)
   return loader
 }

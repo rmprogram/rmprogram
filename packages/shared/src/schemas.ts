@@ -68,6 +68,8 @@ export const feedInputSchema = z.object({
   category: z.string().max(60).optional(),
   /** Imágenes ya cargadas en esta visita. */
   exclude: z.array(imageId).max(1000).default([]),
+  /** Mostradas hace poco, de la más antigua a la más nueva: solo vuelven cuando no queda otra cosa. */
+  shown: z.array(imageId).max(1000).default([]),
 })
 export type FeedInput = z.input<typeof feedInputSchema>
 export const feedSchema = z.object({

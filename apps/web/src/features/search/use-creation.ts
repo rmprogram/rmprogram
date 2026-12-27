@@ -5,6 +5,7 @@ import { RequestError } from '../../lib/http.ts'
 import { keys, queryClient } from '../../lib/query.ts'
 import { authPrompt } from '../account/auth-prompt.ts'
 import { useMe } from '../account/session.ts'
+import { pendingCreation } from './pending-creation.ts'
 
 const POLL_MS = 2000
 export const inProgress = (status?: CreationStatus) => status === 'pending' || status === 'running'
@@ -16,11 +17,18 @@ export function useCreation(q: string) {
   const current = useQuery<Creation | null>({
     queryKey,
     queryFn: async ({ signal }) => {
-      const known = queryClient.getQueryData<Creation | null>(queryKey)
-      return known ? api.creation(known.id, { signal }) : null
+      const id = queryClient.getQueryData<Creation | null>(queryKey)?.id ?? pendingCreation.of(q)
+      if (!id) return null
+      const creation = await api.creation(id, { signal }).catch((error: unknown) => {
+        if (error instanceof RequestError && error.status === 404) return null
+        throw error
+      })
+      if (!inProgress(creation?.status)) pendingCreation.clear()
+      return creation
     },
-    // Solo consulta mientras hay algo en marcha.
-    enabled: (query) => inProgress(query.state.data?.status),
+    // Solo consulta mientras hay algo en marcha, también si se pidió antes de recargar.
+    enabled: (query) => inProgress(query.state.data?.status)
+      || (query.state.data === undefined && Boolean(me?.user) && pendingCreation.of(q) !== undefined),
     refetchInterval: (query) => (inProgress(query.state.data?.status) ? POLL_MS : false),
     staleTime: Infinity,
     retry: 3,
@@ -28,6 +36,7 @@ export function useCreation(q: string) {
   const request = useMutation({
     mutationFn: () => api.create(q),
     onSuccess: ({ id, status }) => {
+      if (inProgress(status)) pendingCreation.keep(q, id)
       queryClient.setQueryData<Creation>(queryKey, { id, status, items: [], message: null })
     },
     onError: (error) => {

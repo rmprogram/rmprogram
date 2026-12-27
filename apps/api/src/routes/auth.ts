@@ -2,6 +2,7 @@ import type { ApiErrorBody } from '@vizora/shared'
 import type { Context } from 'hono'
 import { CLIENT_IP_HEADER, getAuth } from '../auth.ts'
 import { createRouter, type AppEnv, type Deps } from '../context.ts'
+import { network } from '../services/reports.ts'
 
 /** Errores de Better Auth que puede ver una persona: [código, mensaje]. */
 const MESSAGES: Record<string, [string, string]> = {
@@ -33,6 +34,17 @@ export function clientIp(c: Context<AppEnv>, trustProxy: boolean): string | unde
   const forwarded = trustProxy ? c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim() : undefined
   const { incoming } = (c.env ?? {}) as { incoming?: { socket?: { remoteAddress?: string } } }
   return forwarded || incoming?.socket?.remoteAddress
+}
+
+const LOOPBACK = /^(127\.|::1$|::ffff:127\.)/
+
+/**
+ * Red de quien llama, para los topes por conexión. Sin valor si viene de esta misma máquina:
+ * es desarrollo, o un proxy sin declarar que haría pasar a todo el mundo por una sola persona.
+ */
+export function connectionOf(c: Context<AppEnv>, trustProxy: boolean): string | undefined {
+  const ip = clientIp(c, trustProxy)
+  return ip && !LOOPBACK.test(ip) ? network(ip) : undefined
 }
 
 export function authRoutes(deps: Deps) {

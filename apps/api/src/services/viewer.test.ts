@@ -3,7 +3,7 @@ import { createTestDb } from '@vizora/db/testing'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { insertImages, insertUser } from '../testing.ts'
-import { resolveViewer } from './viewer.ts'
+import { ensureViewer, resolveViewer } from './viewer.ts'
 
 const { events, impressions, searches, reports, viewers } = schema
 let t: Awaited<ReturnType<typeof createTestDb>>
@@ -16,6 +16,7 @@ afterAll(() => t.close())
 
 async function visitorWithHistory(topics: string[]) {
   const { id } = await resolveViewer(t.db, {})
+  await ensureViewer(t.db, id)
   await t.db.update(viewers).set({ topics }).where(eq(viewers.id, id))
   await t.db.insert(events).values({ viewerId: id, kind: 'open', imageId: ids[0]!, points: 1 })
   await t.db.insert(impressions).values(ids.map((imageId) => ({ viewerId: id, imageId })))

@@ -5,6 +5,7 @@ import { Button, buttonClass } from '../../components/Button.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
 import { toast, toastError } from '../../components/toast-store.ts'
 import { api } from '../../lib/api.ts'
+import { RequestError } from '../../lib/http.ts'
 import { absoluteUrl, isApp } from '../../lib/platform.ts'
 import { NoPhotoAccess } from './errors.ts'
 import { hasSystemShare, saveToDevice, shareImage } from './share.ts'
@@ -19,6 +20,14 @@ export function ShareActions({ image }: { image: ImageDetail }) {
   const url = absoluteUrl(image.shareUrl)
   // El servidor suma los puntos. Si falla, a la persona no le cambia nada.
   const record = (kind: 'download' | 'share') => void api.event(kind, image.id).catch(() => {})
+
+  /** El navegador no dice nada si la descarga falla: se pregunta aparte si la imagen sigue estando. */
+  function downloaded() {
+    record('download')
+    void api.image(image.id).catch((error: unknown) => {
+      if (error instanceof RequestError && error.status === 404) toastError(error)
+    })
+  }
 
   async function share() {
     if (!hasSystemShare()) return setSheet(true)
@@ -62,7 +71,7 @@ export function ShareActions({ image }: { image: ImageDetail }) {
           </Button>
         )
         : (
-          <a href={absoluteUrl(image.downloadUrl)} download onClick={() => record('download')} className={buttonClass('soft', 'lg', 'flex-1')}>
+          <a href={absoluteUrl(image.downloadUrl)} download onClick={downloaded} className={buttonClass('soft', 'lg', 'flex-1')}>
             <Download aria-hidden className="size-5" />Descargar
           </a>
         )}

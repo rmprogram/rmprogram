@@ -50,11 +50,15 @@ test('el nombre no lleva signos, tiene límite de largo y un respaldo', () => {
   expect(long).not.toContain('-.png')
 })
 
-test('oculta, inexistente o de categoría apagada dan 404', async () => {
-  const [hidden] = await insertImages(t.db, [{ title: 'Oculta', categoryId: 'autos', status: 'hidden' }])
+test('con la categoría apagada, quien la guardó todavía puede bajarla', async () => {
   const off = await add('De categoría apagada', png, 'unas')
   await t.db.update(schema.categories).set({ active: false }).where(eq(schema.categories.id, 'unas'))
-  for (const id of [hidden, off, 'no-existe']) {
+  expect((await t.visitor().get(`/images/${off}/download`)).status).toBe(200)
+})
+
+test('oculta o inexistente dan 404', async () => {
+  const [hidden] = await insertImages(t.db, [{ title: 'Oculta', categoryId: 'autos', status: 'hidden' }])
+  for (const id of [hidden, 'no-existe']) {
     const r = await t.visitor().get(`/images/${id}/download`)
     expect(r.status).toBe(404)
     expect((await r.json() as ApiErrorBody).error.message).toBe('Esta imagen ya no está disponible.')

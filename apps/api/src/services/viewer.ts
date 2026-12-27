@@ -1,5 +1,6 @@
 import { schema, type Db, type DbOrTx } from '@vizora/db'
 import { and, eq, isNull, sql } from 'drizzle-orm'
+import { randomUUID } from 'node:crypto'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const { viewers, events, impressions, searches, reports } = schema
@@ -7,23 +8,30 @@ const { viewers, events, impressions, searches, reports } = schema
 /** Visitante sin cuenta con ese identificador. */
 const anonymous = (id: string) => and(eq(viewers.id, id), isNull(viewers.userId))
 
-/** Encuentra o crea al visitante. Nunca acepta sin sesión el visitante de una cuenta. */
+/**
+ * Dice quién es el visitante. Uno nuevo recibe un identificador, pero no se guarda hasta que haga
+ * algo (`ensureViewer`): así los robots no llenan la base. Nunca presta sin sesión el de una cuenta.
+ */
 export async function resolveViewer(
   db: Db,
   { headerId, userId }: { headerId?: string; userId?: string },
 ): Promise<{ id: string }> {
-  const guest = headerId && UUID.test(headerId) ? headerId : undefined
+  const guest = headerId && UUID.test(headerId) ? headerId.toLowerCase() : undefined
   if (userId) {
     const own = await accountViewer(db, userId)
-    if (guest && guest.toLowerCase() !== own.id) await merge(db, guest, own.id)
+    if (guest && guest !== own.id) await merge(db, guest, own.id)
     return own
   }
   if (guest) {
-    const [known] = await db.select({ id: viewers.id }).from(viewers).where(anonymous(guest))
-    if (known) return known
+    const [known] = await db.select({ userId: viewers.userId }).from(viewers).where(eq(viewers.id, guest))
+    if (!known?.userId) return { id: guest }
   }
-  const [created] = await db.insert(viewers).values({}).returning({ id: viewers.id })
-  return created!
+  return { id: randomUUID() }
+}
+
+/** Guarda al visitante antes de anotar algo suyo. */
+export async function ensureViewer(db: DbOrTx, id: string): Promise<void> {
+  await db.insert(viewers).values({ id }).onConflictDoNothing()
 }
 
 async function accountViewer(db: DbOrTx, userId: string): Promise<{ id: string }> {

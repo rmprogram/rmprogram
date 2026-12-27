@@ -3,7 +3,7 @@ import { Outlet, ScrollRestoration, useLocation, useNavigation, type Location } 
 import { cx } from '../components/cx.ts'
 import { Toast } from '../components/Toast.tsx'
 import { authPrompt } from '../features/account/auth-prompt.ts'
-import { renewSessionOnce } from '../features/account/session.ts'
+import { renewSessionOnce, watchSession } from '../features/account/session.ts'
 import { sendImpressionsOnLeave } from '../lib/impressions.ts'
 import { preloadScreens } from './screens.ts'
 import { BottomBar } from './BottomBar.tsx'
@@ -23,6 +23,7 @@ export function AppShell() {
   const prompt = authPrompt.use()
 
   useEffect(() => {
+    watchSession()
     renewSessionOnce()
     sendImpressionsOnLeave()
     preloadScreens()

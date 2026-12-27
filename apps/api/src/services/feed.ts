@@ -7,6 +7,8 @@ export type FeedRequest = {
   limit: number
   category?: string
   exclude: string[]
+  /** Mostradas hace un momento, aunque no llegaran a contarse como vistas. */
+  shown: string[]
   now?: Date
   random?: () => number
 }
@@ -21,8 +23,12 @@ const SAMPLE_PER_CATEGORY = 60
 const SAMPLE_ANY = 200
 
 export async function buildFeed(db: Db, request: FeedRequest): Promise<{ ids: string[]; repeated: boolean }> {
-  const { viewerId, limit, category, exclude, now = new Date(), random = Math.random } = request
-  const eligible = await loadEligible(db, viewerId, category, exclude)
+  const { viewerId, limit, category, exclude, shown, now = new Date(), random = Math.random } = request
+  const place = new Map(shown.map((id, i) => [id, i]))
+  const eligible = (await loadEligible(db, viewerId, category, exclude)).map((c) => {
+    const at = place.get(c.id)
+    return at === undefined ? c : { ...c, seenAt: new Date(now.getTime() - shown.length + at) }
+  })
   const unseen = eligible.filter((c) => !c.seenAt)
   const previous = await categoriesOf(db, exclude.slice(-MAX_RUN))
 

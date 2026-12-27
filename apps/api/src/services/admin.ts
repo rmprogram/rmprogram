@@ -1,10 +1,10 @@
 import { normalizeText, type AiProvider } from '@vizora/ai'
-import { getSettings, getSpend, schema, updateSettings, type Db, type DbOrTx, type Settings } from '@vizora/db'
+import { DEFAULT_SETTINGS, getSettings, getSpend, schema, updateSettings, type Db, type DbOrTx, type Settings } from '@vizora/db'
 import type { Storage } from '@vizora/media'
 import type {
   AdminCategory, AdminImages, AdminJob, AdminReport, AdminSummary, BotStop, ImageStatus, ReportReason, SpendSplit,
 } from '@vizora/shared'
-import { and, asc, count, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, ne, sql } from 'drizzle-orm'
 import { closeReports } from './reports.ts'
 
 const { images, imageFiles, categories, generationJobs: jobs, generationItems: items, spend, reports } = schema
@@ -16,10 +16,11 @@ const CATEGORIES_LOCK = 727_006
 
 export async function summary(db: Db, ai: AiProvider): Promise<AdminSummary> {
   const now = new Date()
-  const [settings, total, reserved, recent, list, [open]] = await Promise.all([
-    getSettings(db),
+  const settings = await getSettings(db)
+  const [total, reserved, waiting, recent, list, [open]] = await Promise.all([
     getSpend(db, now),
-    reservedSpend(db, now),
+    reservedSpend(db, now, settings.trial),
+    hasForgottenJobs(db),
     recentJobs(db),
     listCategories(db),
     db.select({ total: sql<number>`count(distinct ${reports.imageId})::int` }).from(reports).where(isNull(reports.resolvedAt)),
@@ -27,8 +28,8 @@ export async function summary(db: Db, ai: AiProvider): Promise<AdminSummary> {
   const split = (all: number, held: number): SpendSplit => ({ settledUsd: Math.max(0, all - held), reservedUsd: held })
   return {
     settings,
-    spend: { today: split(total.todayUsd, reserved.todayUsd), month: split(total.monthUsd, reserved.monthUsd) },
-    stopped: stopReason(settings, total, ai.estimateImageUsd('batch')),
+    spend: { today: split(total.todayUsd, reserved.todayUsd), period: split(total.countedUsd, reserved.countedUsd) },
+    stopped: waiting && !settings.botPaused ? 'offline' : stopReason(settings, total, ai.estimateImageUsd('batch')),
     jobs: recent,
     categories: list,
     openReports: open!.total,
@@ -36,22 +37,29 @@ export async function summary(db: Db, ai: AiProvider): Promise<AdminSummary> {
 }
 
 /** Igual que `reserveSpend`: se frena cuando ya no cabe ni una imagen más. */
-function stopReason(settings: Settings, used: { todayUsd: number; monthUsd: number }, imageUsd: number): BotStop | null {
+function stopReason(settings: Settings, used: { todayUsd: number; countedUsd: number }, imageUsd: number): BotStop | null {
   const full = (spent: number, limit: number) => limit <= 0 || spent + imageUsd > limit + 1e-9
   if (settings.botPaused) return 'paused'
   if (settings.monthlyLimitUsd <= 0) return 'zero'
-  if (full(used.monthUsd, settings.monthlyLimitUsd)) return 'month'
+  if (full(used.countedUsd, settings.monthlyLimitUsd)) return 'month'
   return full(used.todayUsd, settings.dailyLimitUsd) ? 'day' : null
 }
 
-async function reservedSpend(db: Db, now: Date) {
+/** Lo que piden en el buscador se toma en segundos. Si lleva minutos esperando, el bot está apagado. */
+async function hasForgottenJobs(db: Db): Promise<boolean> {
+  const [row] = await db.select({ id: jobs.id }).from(jobs)
+    .where(and(eq(jobs.kind, 'search'), eq(jobs.status, 'pending'), lt(jobs.createdAt, sql`now() - interval '5 minutes'`))).limit(1)
+  return Boolean(row)
+}
+
+async function reservedSpend(db: Db, now: Date, trial: boolean) {
   const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
   const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
   const [row] = await db.select({
     today: sql<string>`coalesce(sum(${spend.amountUsd}) filter (where ${gte(spend.createdAt, day)}), 0)`,
-    month: sql<string>`coalesce(sum(${spend.amountUsd}), 0)`,
-  }).from(spend).where(and(eq(spend.status, 'reserved'), gte(spend.createdAt, month)))
-  return { todayUsd: Number(row!.today), monthUsd: Number(row!.month) }
+    counted: sql<string>`coalesce(sum(${spend.amountUsd}), 0)`,
+  }).from(spend).where(and(eq(spend.status, 'reserved'), trial ? undefined : gte(spend.createdAt, month)))
+  return { todayUsd: Number(row!.today), countedUsd: Number(row!.counted) }
 }
 
 /** Los errores vienen de servicios y de la base: se quita todo lo que pueda ser una clave o un dato de alguien. */
@@ -112,7 +120,9 @@ export async function saveSettings(db: Db, patch: Partial<Settings>): Promise<Se
     // Dos cambios a la vez no deben dejar el día por encima del mes.
     await tx.execute(sql`select pg_advisory_xact_lock(${SETTINGS_LOCK})`)
     const next = { ...(await getSettings(tx)), ...patch }
-    return next.dailyLimitUsd > next.monthlyLimitUsd ? null : updateSettings(tx, patch)
+    // Subir el límite es el visto bueno del dueño: desde ahí es mensual.
+    if (next.monthlyLimitUsd > DEFAULT_SETTINGS.monthlyLimitUsd) next.trial = false
+    return next.dailyLimitUsd > next.monthlyLimitUsd ? null : updateSettings(tx, next)
   })
 }
 

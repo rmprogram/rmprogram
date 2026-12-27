@@ -3,6 +3,7 @@ import { schema, type Db } from '@vizora/db'
 import { FEED_PAGE_SIZE, MAX_QUERY_LENGTH } from '@vizora/shared'
 import { and, asc, cosineDistance, desc, eq, inArray, lte, or, sql } from 'drizzle-orm'
 import { recordEvent } from './events.ts'
+import { ensureViewer } from './viewer.ts'
 import { queryVector } from './query-vector.ts'
 import { createSnapshots } from './snapshots.ts'
 
@@ -102,6 +103,7 @@ export async function recordSearch(
   const query = cleanQuery(q)
   const normalized = normalizeText(query)
   if (!normalized) return
+  await ensureViewer(db, viewerId)
   await db.insert(schema.searches).values({ viewerId, query, normalized, results: total })
   const categoryId = await mainCategory(db, ids.slice(0, FEED_PAGE_SIZE))
   if (categoryId) await recordEvent(db, { viewerId, kind: 'search', categoryId })

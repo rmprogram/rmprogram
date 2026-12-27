@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApp } from './app.ts'
 import { readEnv } from './env.ts'
+import { createLimits } from './services/limiter.ts'
 
 type NewImage = Partial<typeof schema.images.$inferInsert> & { title: string; categoryId: string }
 
@@ -40,10 +41,10 @@ export async function insertUser(db: Db, role: 'user' | 'owner' = 'user'): Promi
 }
 
 /** API completa sobre una base limpia. `as(user)` simula una sesión. */
-export async function createTestApp(options: { ai?: AiProvider } = {}) {
+export async function createTestApp(options: { ai?: AiProvider; env?: Record<string, string> } = {}) {
   const { db, close } = await createTestDb()
   const dir = await mkdtemp(join(tmpdir(), 'vizora-api-'))
-  const base = { db, storage: createLocalStorage(dir), ai: options.ai ?? createFakeAi(), env: readEnv({}) }
+  const base = { db, storage: createLocalStorage(dir), ai: options.ai ?? createFakeAi(), env: readEnv(options.env ?? {}), limits: createLimits() }
 
   function client(user?: SessionUser) {
     const app = createApp(user ? { ...base, getUser: async () => user } : base)

@@ -211,14 +211,14 @@ test.describe('buscar', () => {
   test('crear imágenes muestra el avance y luego las imágenes', async ({ page }) => {
     test.setTimeout(150_000)
     await conCuenta(page)
-    await abrir(page, `/buscar?q=${temaNuevo()}`)
+    await abrir(page, `/buscar?q=${await temaNuevo(page)}`)
     await page.getByRole('button', { name: 'Crear imágenes de esto' }).click()
     await expect(page.getByText(/Tu pedido está en la fila|Creando 2 imágenes/)).toBeVisible()
     await expect(page.getByRole('list', { name: 'Recién creadas' }).getByRole('listitem')).toHaveCount(2, { timeout: 90_000 })
   })
 
   test('pedir imágenes sin cuenta abre el registro', async ({ page }) => {
-    await abrir(page, `/buscar?q=${temaNuevo()}`)
+    await abrir(page, `/buscar?q=${await temaNuevo(page)}`)
     await page.getByRole('button', { name: 'Crear imágenes de esto' }).click()
     await expect(page.getByRole('dialog', { name: 'Crea tu cuenta para pedir imágenes' })).toBeVisible()
   })
@@ -418,7 +418,7 @@ test.describe('cuando algo falla', () => {
 
   test('cada lista avisa y deja reintentar', async ({ page }) => {
     await page.route('**/api/search?*', (route) => route.fulfill({ status: 500, json: { error: { code: 'error', message: 'Algo falló de nuestro lado. Inténtalo otra vez.' } } }))
-    await abrir(page, `/buscar?q=${temaNuevo()}`)
+    await abrir(page, `/buscar?q=${await temaNuevo(page)}`)
     await expect(page.getByRole('alert')).toContainText('Algo falló de nuestro lado.')
     await page.unroute('**/api/search?*')
     await page.getByRole('button', { name: 'Reintentar' }).click()

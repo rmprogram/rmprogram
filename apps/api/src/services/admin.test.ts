@@ -60,10 +60,10 @@ test('el resumen separa lo apartado de lo confirmado, hoy y en el mes', async ()
     { kind: 'image', status: 'settled', amountUsd: 1, createdAt: monthStart },
   ])
   const data = await summary()
-  expect(data.spend.month.settledUsd).toBeCloseTo(1.1)
-  expect(data.spend.month.reservedUsd).toBeCloseTo(0.02)
+  expect(data.spend.period.settledUsd).toBeCloseTo(1.1)
+  expect(data.spend.period.reservedUsd).toBeCloseTo(0.02)
   expect(data.spend.today.settledUsd).toBeCloseTo(isFirstDay ? 1.1 : 0.1)
-  expect(data.settings).toEqual({ monthlyLimitUsd: 5, dailyLimitUsd: 0.65, botPaused: false })
+  expect(data.settings).toEqual({ monthlyLimitUsd: 5, dailyLimitUsd: 0.65, botPaused: false, trial: true })
   expect(data.jobs[0]).toMatchObject({
     kind: 'search', status: 'waiting_batch', query: 'gatos con sombrero', requested: 2, published: 1, error: null,
   })
@@ -95,6 +95,26 @@ test('dice por qué el bot no crea', async () => {
   expect((await summary()).stopped).toBe('month')
 })
 
+test('durante la prueba el gasto que se muestra es el total, no el del mes', async () => {
+  const before = new Date(Date.now() - 40 * 86_400_000)
+  await t.db.insert(schema.spend).values({ kind: 'image', status: 'settled', amountUsd: 4.99, createdAt: before })
+  const data = await summary()
+  expect(data.spend.period.settledUsd).toBeCloseTo(4.99)
+  expect(data.stopped).toBe('month')
+  await owner.put('/admin/settings', { monthlyLimitUsd: 20 })
+  expect((await summary()).spend.period.settledUsd).toBe(0)
+})
+
+test('avisa si hay pedidos esperando y el bot no los toma', async () => {
+  const wait = (minutes: number) => t.db.insert(schema.generationJobs)
+    .values({ kind: 'search', status: 'pending', query: 'faro', createdAt: new Date(Date.now() - minutes * 60_000) })
+  await wait(1)
+  expect((await summary()).stopped).toBeNull()
+  await wait(6)
+  expect((await summary()).stopped).toBe('offline')
+  await t.db.delete(schema.generationJobs)
+})
+
 test('los límites se validan y 0 vale', async () => {
   const bad = [
     { monthlyLimitUsd: -1 }, { monthlyLimitUsd: 501 }, { dailyLimitUsd: -0.1 }, { dailyLimitUsd: 501 },
@@ -105,9 +125,9 @@ test('los límites se validan y 0 vale', async () => {
     .toBe('El límite del día no puede ser mayor que el del mes.')
 
   const up = await owner.put('/admin/settings', { monthlyLimitUsd: 20 })
-  expect(await up.json()).toEqual({ monthlyLimitUsd: 20, dailyLimitUsd: 0.65, botPaused: false })
+  expect(await up.json()).toEqual({ monthlyLimitUsd: 20, dailyLimitUsd: 0.65, botPaused: false, trial: false })
   const zero = await owner.put('/admin/settings', { monthlyLimitUsd: 0, dailyLimitUsd: 0 })
-  expect(await zero.json()).toEqual({ monthlyLimitUsd: 0, dailyLimitUsd: 0, botPaused: false })
+  expect(await zero.json()).toEqual({ monthlyLimitUsd: 0, dailyLimitUsd: 0, botPaused: false, trial: false })
   expect((await owner.put('/admin/settings', { monthlyLimitUsd: 500, dailyLimitUsd: 500 })).status).toBe(200)
 })
 

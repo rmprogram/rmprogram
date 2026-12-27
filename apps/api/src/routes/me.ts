@@ -3,6 +3,7 @@ import { topicsInputSchema, type Me } from '@vizora/shared'
 import { eq } from 'drizzle-orm'
 import type { Context } from 'hono'
 import { createRouter, valid, type AppEnv, type Deps } from '../context.ts'
+import { ensureViewer } from '../services/viewer.ts'
 
 const { categories, viewers } = schema
 
@@ -26,6 +27,7 @@ export function meRoutes({ db }: Deps) {
     })
     .put('/me/topics', valid('json', topicsInputSchema), async (c) => {
       const topics = await activeTopics(db, c.req.valid('json').topics)
+      await ensureViewer(db, c.get('viewer').id)
       await db.update(viewers).set({ topics }).where(eq(viewers.id, c.get('viewer').id))
       return respond(c, topics)
     })

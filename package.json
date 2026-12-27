@@ -12,6 +12,7 @@
     "db:generate": "pnpm --filter @vizora/db generate",
     "db:migrate": "pnpm --filter @vizora/db migrate",
     "bot": "tsx apps/bot/src/cli.ts",
+    "start": "NODE_ENV=production pnpm --filter @vizora/api start",
     "owner:grant": "tsx apps/api/src/cli/grant-owner.ts",
     "test": "vitest run",
     "typecheck": "pnpm -r --parallel typecheck",

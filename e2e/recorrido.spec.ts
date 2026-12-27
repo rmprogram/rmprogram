@@ -159,7 +159,7 @@ test.describe('con una web aparte', () => {
     await persona.goto(`${web.url}/privacidad`)
     await cuenta(persona)
     const pedir = async () => {
-      await persona.goto(`${web.url}/buscar?q=${encodeURIComponent(temaNuevo())}`)
+      await persona.goto(`${web.url}/buscar?q=${encodeURIComponent(await temaNuevo(page))}`)
       await persona.getByRole('button', { name: 'Crear imágenes de esto' }).click()
     }
     await pedir()

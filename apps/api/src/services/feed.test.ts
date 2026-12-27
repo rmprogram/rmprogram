@@ -37,7 +37,7 @@ async function gallery(perCategory = 12, categories = CATEGORIES.map((c) => c.id
 }
 
 const feed = (viewerId: string, extra: Partial<FeedRequest> = {}) =>
-  buildFeed(t.db, { viewerId, limit: 20, exclude: [], now: NOW, random: seeded(), ...extra })
+  buildFeed(t.db, { viewerId, limit: 20, exclude: [], shown: [], now: NOW, random: seeded(), ...extra })
 
 const see = (viewerId: string, imageIds: string[], at = (_: number) => NOW) =>
   t.db.insert(schema.impressions).values(imageIds.map((imageId, i) => ({ viewerId, imageId, seenAt: at(i) })))
@@ -53,6 +53,17 @@ function longestRun(categories: string[]): number {
 }
 
 describe('buildFeed', () => {
+  it('lo mostrado hace un momento va al final, sin dejar la página corta', async () => {
+    await gallery(30, ['autos'])
+    const v = await viewer()
+    const first = (await feed(v)).ids
+    const second = (await feed(v, { shown: first })).ids
+    expect(second).toHaveLength(20)
+    // Quedaban 10 sin mostrar: salen primero y después vuelven las que salieron antes.
+    expect(second.slice(0, 10).some((id) => first.includes(id))).toBe(false)
+    expect(second.slice(10).sort()).toEqual(first.slice(0, 10).sort())
+  })
+
   it('galería vacía', async () => {
     expect(await feed(await viewer())).toEqual({ ids: [], repeated: false })
   })
@@ -247,7 +258,7 @@ describe('con 5.000 imágenes', () => {
   afterAll(async () => { await big.close() })
 
   it('responde en menos de 300 ms', async () => {
-    const request = { viewerId, limit: 20, exclude: Array.from({ length: 1000 }, (_, i) => `img${2001 + i}`), now: NOW }
+    const request = { viewerId, limit: 20, exclude: Array.from({ length: 1000 }, (_, i) => `img${2001 + i}`), shown: [], now: NOW }
     await buildFeed(big.db, request)
     const start = performance.now()
     const { ids } = await buildFeed(big.db, request)
@@ -261,7 +272,7 @@ describe('con 5.000 imágenes', () => {
   it('llena la página aunque las parecidas ya estén vistas', async () => {
     await big.db.execute(sql`insert into impressions (viewer_id, image_id)
       select ${viewerId}, 'img' || g from generate_series(2001, 4970) g on conflict do nothing`)
-    const { ids, repeated } = await buildFeed(big.db, { viewerId, limit: 20, exclude: [], now: NOW })
+    const { ids, repeated } = await buildFeed(big.db, { viewerId, limit: 20, exclude: [], shown: [], now: NOW })
     expect(repeated).toBe(false)
     expect(new Set(ids).size).toBe(20)
     expect(ids.every((id) => Number(id.slice(3)) > 4970)).toBe(true)

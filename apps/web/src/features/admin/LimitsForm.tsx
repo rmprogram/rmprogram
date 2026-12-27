@@ -60,7 +60,7 @@ export function LimitsForm({ settings }: { settings: AdminSettings }) {
       <h2 id="limites" className="text-lg font-bold">Límites de gasto</h2>
       <form onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start">
         <Field
-          label="Al mes (USD)" inputMode="decimal" className="sm:w-48" value={month} error={errors.month}
+          label={settings.trial ? 'Para la prueba (USD)' : 'Al mes (USD)'} inputMode="decimal" className="sm:w-48" value={month} error={errors.month}
           onChange={(e) => setDraft({ ...draft, month: e.target.value })}
         />
         <Field
@@ -70,7 +70,10 @@ export function LimitsForm({ settings }: { settings: AdminSettings }) {
         <Button type="submit" variant="ink" size="lg" className="sm:mt-7" busy={direct.isPending}>Guardar límites</Button>
       </form>
       {direct.isError && <p role="alert" className="mt-3 text-peligro">{direct.error.message}</p>}
-      <p className="mt-3 text-sm text-suave">Con 0 no se gasta nada. Las cargas que hagas a mano saltan el límite del día, nunca el del mes.</p>
+      {settings.trial && (
+        <p className="mt-3 text-sm">Es el total de la prueba: no se renueva cada mes. Al subirlo termina la prueba y pasa a ser mensual.</p>
+      )}
+      <p className="mt-3 text-sm text-suave">Con 0 no se gasta nada. Las cargas que hagas a mano saltan el límite del día, nunca el otro.</p>
       {settings.monthlyLimitUsd < NEXT_MONTHLY_USD && (
         <Button
           variant="ghost" className="-ml-4 mt-1 underline underline-offset-4"

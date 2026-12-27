@@ -8,11 +8,14 @@ import { adminApi, refresh } from './admin-api.ts'
 import { Confirm } from './Confirm.tsx'
 import { usd } from './format.ts'
 
-function sentence(stopped: BotStop, { monthlyLimitUsd, dailyLimitUsd }: AdminSummary['settings']): string {
+function sentence(stopped: BotStop, { monthlyLimitUsd, dailyLimitUsd, trial }: AdminSummary['settings']): string {
   switch (stopped) {
     case 'paused': return 'El bot está en pausa: no crea imágenes hasta que lo reanudes.'
+    case 'offline': return 'Hay pedidos esperando hace más de 5 minutos: el bot parece apagado. Revisa que esté encendido en el servidor.'
     case 'zero': return 'El límite del mes es 0: el bot no gasta nada.'
-    case 'month': return `El bot llegó al límite del mes (${usd(monthlyLimitUsd)}) y no crea más hasta el mes que viene.`
+    case 'month': return trial
+      ? `El bot llegó al límite de la prueba (${usd(monthlyLimitUsd)}) y no crea más hasta que subas el límite.`
+      : `El bot llegó al límite del mes (${usd(monthlyLimitUsd)}) y no crea más hasta el mes que viene.`
     case 'day': return dailyLimitUsd > 0
       ? `El bot llegó al límite de hoy (${usd(dailyLimitUsd)}) y sigue mañana (UTC).`
       : 'El límite del día es 0: el bot no crea por su cuenta.'

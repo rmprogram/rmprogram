@@ -14,8 +14,15 @@ export async function abrir(page: Page, ruta = '/', { bienvenida = false } = {})
 /** Con TRUST_PROXY, cada prueba llega de una dirección distinta y no gasta el límite de las demás. */
 const direccion = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 254) + 1).join('.')}`
 
-/** Una búsqueda que todavía no tiene imágenes. */
-export const temaNuevo = () => `cometa ${Math.random().toString(36).replace(/[^a-z]/g, '').slice(0, 7)}`
+/** Una búsqueda que todavía no tiene imágenes. Al azar puede parecerse a las de muestra: se comprueba. */
+export async function temaNuevo(page: Page): Promise<string> {
+  for (let i = 0; i < 10; i++) {
+    const tema = `cometa ${Math.random().toString(36).replace(/[^a-z]/g, '').slice(0, 7)}`
+    const respuesta = await page.request.get(`/api/search?q=${tema}`)
+    if ((await respuesta.json()).canCreate) return tema
+  }
+  throw new Error('No salió ningún tema sin imágenes.')
+}
 
 /** Crea una cuenta directo en la API. La sesión queda en el navegador de la prueba. */
 export async function conCuenta(page: Page): Promise<string> {

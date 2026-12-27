@@ -15,7 +15,7 @@ export function SummarySection({ summary }: { summary: AdminSummary }) {
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <SpendMeter label="Hoy" spend={spend.today} limit={settings.dailyLimitUsd} />
-          <SpendMeter label="Este mes" spend={spend.month} limit={settings.monthlyLimitUsd} />
+          <SpendMeter label={settings.trial ? 'Total de la prueba' : 'Este mes'} spend={spend.period} limit={settings.monthlyLimitUsd} />
         </div>
         <p className="mt-2 text-sm text-suave">
           Apartado es lo reservado para imágenes en camino. Los días y los meses se cuentan en UTC.

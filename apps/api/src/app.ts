@@ -1,6 +1,7 @@
 import { VIEWER_HEADER, type ApiErrorBody } from '@vizora/shared'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { compress } from 'hono/compress'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
@@ -45,6 +46,12 @@ export function createApp(deps: Deps) {
     .all('*', () => { throw new ApiError(404, 'no-existe', 'No encontramos lo que buscas.') })
 
   const app = new Hono()
+  app.use(compress())
+  // PostgreSQL no admite el carácter nulo: ninguna dirección válida lo lleva.
+  app.use(async (c, next) => {
+    if (new URL(c.req.url).pathname.includes('%00')) throw new ApiError(404, 'no-existe', 'No encontramos lo que buscas.')
+    await next()
+  })
   app.use(secureHeaders({ crossOriginResourcePolicy: 'cross-origin' }))
   app.use(cors({
     origin: APP_ORIGINS, credentials: true,

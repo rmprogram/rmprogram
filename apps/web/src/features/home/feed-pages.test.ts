@@ -1,21 +1,41 @@
 import type { Feed, ImageCard } from '@vizora/shared'
 import { expect, test, vi } from 'vitest'
-import { createFeedLoader } from './feed-pages.ts'
+import { createFeedLoader, type FeedAsk } from './feed-pages.ts'
 
 const card = (id: string): ImageCard => ({
   id, title: id, alt: id, width: 1, height: 1, color: '#fff', src: { w320: '', w640: '', w1080: '' }, saved: false,
 })
 const page = (ids: string[], repeated = false): Feed => ({ items: ids.map(card), repeated })
 const ids = (feed: Feed) => feed.items.map((i) => i.id)
+const asked = (fetchFeed: { mock: { calls: unknown[][] } }) => fetchFeed.mock.calls.map(([ask]) => ask as FeedAsk)
 
-test('cada página excluye todo lo ya cargado en la visita', async () => {
-  const fetchFeed = vi.fn()
-    .mockResolvedValueOnce(page(['a', 'b'])).mockResolvedValueOnce(page(['c'])).mockResolvedValueOnce(page(['d']))
+test('cada página excluye lo ya cargado en la lista', async () => {
+  const fetchFeed = vi.fn().mockResolvedValueOnce(page(['a', 'b'])).mockResolvedValueOnce(page(['c']))
   const loader = createFeedLoader(fetchFeed)
   await loader.next()
   await loader.next()
-  expect(ids(await loader.renew())).toEqual(['d'])
-  expect(fetchFeed.mock.calls.map(([exclude]) => exclude)).toEqual([[], ['a', 'b'], ['a', 'b', 'c']])
+  expect(asked(fetchFeed)).toEqual([{ exclude: [], shown: [] }, { exclude: ['a', 'b'], shown: ['a', 'b'] }])
+})
+
+test('renovar empieza otra lista y deja lo ya mostrado para el final', async () => {
+  const fetchFeed = vi.fn().mockResolvedValueOnce(page(['a', 'b'])).mockResolvedValueOnce(page(['c', 'a'])).mockResolvedValueOnce(page(['d']))
+  const loader = createFeedLoader(fetchFeed)
+  await loader.next()
+  expect(ids(await loader.renew())).toEqual(['c', 'a'])
+  await loader.next()
+  expect(asked(fetchFeed).slice(1)).toEqual([
+    { exclude: [], shown: ['a', 'b'] }, { exclude: ['c', 'a'], shown: ['b', 'c', 'a'] },
+  ])
+})
+
+test('al recargar la página, lo que se mostró antes va al final', async () => {
+  let kept: string[] = []
+  const memory = { read: () => kept, write: (shown: string[]) => { kept = shown } }
+  const first = createFeedLoader(async () => page(['a', 'b']), memory)
+  await first.next()
+  const fetchFeed = vi.fn().mockResolvedValueOnce(page(['c']))
+  await createFeedLoader(fetchFeed, memory).next()
+  expect(asked(fetchFeed)).toEqual([{ exclude: [], shown: ['a', 'b'] }])
 })
 
 test('no repite una imagen que ya está en la lista', async () => {
@@ -25,31 +45,13 @@ test('no repite una imagen que ya está en la lista', async () => {
   expect(ids(await loader.next())).toEqual(['c'])
 })
 
-test('renovar con la galería agotada vuelve a empezar en lugar de quedar vacío', async () => {
-  const all = Array.from({ length: 60 }, (_, i) => String(i))
-  const fetchFeed = vi.fn(async (exclude: string[]) => page(all.filter((id) => !exclude.includes(id)).slice(0, 60)))
-  const loader = createFeedLoader(fetchFeed)
-  await loader.next()
-  const renewed = ids(await loader.renew())
-  expect(renewed.length).toBeGreaterThan(0)
-  // Las últimas que vio no son las primeras en volver.
-  expect(renewed).not.toContain('59')
-  expect(ids(await loader.next()).some((id) => renewed.includes(id))).toBe(false)
-})
-
-test('con muy pocas imágenes, renovar las muestra otra vez', async () => {
-  const fetchFeed = vi.fn(async (exclude: string[]) => page(['a', 'b'].filter((id) => !exclude.includes(id))))
-  const loader = createFeedLoader(fetchFeed)
-  await loader.next()
-  expect(ids(await loader.renew())).toEqual(['a', 'b'])
-})
-
 test('nunca manda más de 1000 excluidas', async () => {
   let n = 0
-  const fetchFeed = vi.fn(async (_exclude: string[]) => page(Array.from({ length: 400 }, () => String(n++))))
+  const fetchFeed = vi.fn(async (_ask: FeedAsk) => page(Array.from({ length: 400 }, () => String(n++))))
   const loader = createFeedLoader(fetchFeed)
   for (let i = 0; i < 4; i++) await loader.next()
-  expect(fetchFeed.mock.calls.at(-1)![0]).toHaveLength(1000)
+  expect(asked(fetchFeed).at(-1)!.exclude).toHaveLength(1000)
+  expect(asked(fetchFeed).at(-1)!.shown.length).toBeLessThanOrEqual(1000)
 })
 
 test('si renovar falla, se conserva lo cargado', async () => {
@@ -59,5 +61,5 @@ test('si renovar falla, se conserva lo cargado', async () => {
   await loader.next()
   await expect(loader.renew()).rejects.toThrow('sin red')
   await loader.next()
-  expect(fetchFeed.mock.calls.at(-1)![0]).toEqual(['a'])
+  expect(asked(fetchFeed).at(-1)!.exclude).toEqual(['a'])
 })

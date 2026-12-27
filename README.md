@@ -31,8 +31,25 @@ Todo se configura con variables de entorno; `.env.example` las explica. Ninguna 
 
 - **Base de datos (Supabase).** Usa un proyecto solo para esto. Copia la dirección de "Session pooler" en `DATABASE_URL` y el certificado en `DATABASE_CA_CERT`, y corre `pnpm db:migrate`. Todas las tablas quedan cerradas a la API pública de Supabase: solo entra el servidor.
 - **Imágenes (Cloudflare R2).** Crea un bucket privado y un token con permiso de lectura y escritura solo sobre ese bucket, y llena las cuatro variables `R2_`. El servidor entrega las imágenes.
-- **Creación de imágenes (OpenAI).** `AI_PROVIDER=openai`, `OPENAI_API_KEY` y las variables `OPENAI_`. Antes de la primera carga borra las imágenes de muestra.
+- **Creación de imágenes (OpenAI).** `AI_PROVIDER=openai`, `OPENAI_API_KEY` y las variables `OPENAI_`. Antes de la primera carga, `pnpm bot clear-demo` borra las imágenes de muestra y deja las demás.
 - **Servidor.** Con un proxy delante, casi siempre en un servicio de hosting, pon `TRUST_PROXY=true`. Sin eso todas las personas comparten el mismo límite de intentos y los reportes no ocultan nada solos.
+
+## Publicar
+
+En el hosting van dos procesos con las mismas variables, y una tarea diaria:
+
+| Qué | Comando |
+|---|---|
+| Al instalar | `pnpm install --frozen-lockfile && pnpm build && pnpm db:migrate` |
+| Servidor (API y web) | `pnpm start` |
+| Bot que atiende el buscador | `pnpm bot worker` |
+| Una vez al día | `pnpm bot daily` |
+
+- `PUBLIC_URL` con la dirección pública y `BETTER_AUTH_SECRET` con un texto propio de 32 letras o más. Con una dirección `https://` el servidor no arranca si falta el secreto.
+- `TRUST_PROXY=true` si hay un proxy delante.
+- El servidor corre en un solo proceso: los topes por conexión viven en su memoria.
+- La recuperación de contraseña necesita un proveedor de correo, que todavía no está conectado.
+- Durante la prueba, el límite de 5 USD es el total y no se renueva con el mes. Al subirlo desde el panel pasa a ser mensual.
 
 ## App de Android
 

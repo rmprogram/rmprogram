@@ -2,6 +2,7 @@ import { schema, type Db, type DbOrTx } from '@vizora/db'
 import { REPORTS_TO_HIDE, type ReportReason } from '@vizora/shared'
 import { and, count, eq, gt, isNull, sql } from 'drizzle-orm'
 import { createHmac } from 'node:crypto'
+import { ensureViewer } from './viewer.ts'
 
 export const REPORTS_PER_HOUR = 10
 
@@ -11,7 +12,7 @@ const { images, reports, settings } = schema
 const networksKey = (imageId: string) => `reportes:${imageId}`
 
 /** En IPv6 cada casa recibe un bloque /64: se cuenta el bloque, no cada dirección. */
-function network(ip: string): string {
+export function network(ip: string): string {
   const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i)
   if (mapped) return mapped[1]!
   if (!ip.includes(':')) return ip
@@ -49,6 +50,7 @@ export async function reportImage(
       .where(and(eq(reports.viewerId, viewerId), gt(reports.createdAt, sql`now() - interval '1 hour'`)))
     if (recent!.total >= REPORTS_PER_HOUR) return 'demasiados'
 
+    await ensureViewer(tx, viewerId)
     await tx.insert(reports).values({ imageId, viewerId, reason })
     const networks = await addNetwork(tx, imageId, net)
     const [open] = await tx.select({ total: count() }).from(reports)

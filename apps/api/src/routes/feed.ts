@@ -5,8 +5,10 @@ import { createRouter, valid, type Deps } from '../context.ts'
 import { toCards } from '../services/cards.ts'
 import { recordEvent, recordImpressions } from '../services/events.ts'
 import { buildFeed } from '../services/feed.ts'
+import { createLimits } from '../services/limiter.ts'
+import { connectionOf } from './auth.ts'
 
-export function feedRoutes({ db, storage }: Deps) {
+export function feedRoutes({ db, storage, env, limits = createLimits() }: Deps) {
   return createRouter()
     .post('/feed', valid('json', feedInputSchema), async (c) => {
       const { ids, repeated } = await buildFeed(db, { viewerId: c.get('viewer').id, ...c.req.valid('json') })
@@ -20,7 +22,9 @@ export function feedRoutes({ db, storage }: Deps) {
       const { kind, imageId } = c.req.valid('json')
       // Una imagen borrada entretanto no es un error para quien la miraba.
       const [image] = await db.select({ id: schema.images.id }).from(schema.images).where(eq(schema.images.id, imageId))
-      if (image) await recordEvent(db, { viewerId: c.get('viewer').id, kind, imageId })
+      const from = connectionOf(c, env.TRUST_PROXY)
+      const popular = !from || limits.popularity.take(`${from}|${kind}|${imageId}`)
+      if (image) await recordEvent(db, { viewerId: c.get('viewer').id, kind, imageId, popular })
       return c.body(null, 204)
     })
 }

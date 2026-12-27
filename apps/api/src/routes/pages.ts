@@ -19,7 +19,6 @@ export function pageRoutes({ db, storage, env }: Deps, dist = `${repoRoot}apps/w
   const { images, imageFiles, categories } = schema
   const app = new Hono()
   const origin = (c: Context) => env.PUBLIC_URL || new URL(c.req.url).origin
-  const published = () => and(eq(images.status, 'published'), eq(categories.active, true))
 
   app.get('/robots.txt', (c) => c.text(
     `User-agent: *\nDisallow: /api/\nDisallow: /panel\n\nSitemap: ${origin(c)}/sitemap.xml\n`,
@@ -28,7 +27,7 @@ export function pageRoutes({ db, storage, env }: Deps, dist = `${repoRoot}apps/w
   app.get('/sitemap.xml', async (c) => {
     const rows = await db.select({ id: images.id, createdAt: images.createdAt }).from(images)
       .innerJoin(categories, eq(categories.id, images.categoryId))
-      .where(published()).orderBy(desc(images.createdAt)).limit(SITEMAP_LIMIT)
+      .where(and(eq(images.status, 'published'), eq(categories.active, true))).orderBy(desc(images.createdAt)).limit(SITEMAP_LIMIT)
     const url = (path: string, date?: Date) =>
       `<url><loc>${escapeHtml(origin(c) + path)}</loc>${date ? `<lastmod>${date.toISOString().slice(0, 10)}</lastmod>` : ''}</url>`
     return c.body([
@@ -54,9 +53,8 @@ export function pageRoutes({ db, storage, env }: Deps, dist = `${repoRoot}apps/w
     title: images.title, description: images.description, alt: images.alt,
     key: imageFiles.key, width: imageFiles.width, height: imageFiles.height,
   }).from(images)
-    .innerJoin(categories, eq(categories.id, images.categoryId))
     .innerJoin(imageFiles, and(eq(imageFiles.imageId, images.id), eq(imageFiles.variant, 'w1080')))
-    .where(and(eq(images.id, id), published())))[0]
+    .where(and(eq(images.id, id), eq(images.status, 'published'))))[0]
 
   app.get('/i/:id/vista.jpg', async (c) => {
     const row = await publishedImage(c.req.param('id'))
@@ -82,6 +80,8 @@ export function pageRoutes({ db, storage, env }: Deps, dist = `${repoRoot}apps/w
   return app
     // Una carpeta no tiene índice aquí: con `index: ''` intentaría leerla y `/` fallaría.
     .use('*', serveStatic({ root: relative(process.cwd(), dist) || '.', index: 'sin-indice' }))
+    // Un archivo de una versión anterior: con la página en su lugar, la pestaña abierta fallaría.
+    .get('/assets/*', (c) => c.notFound())
     .get('/i/:id', async (c) => {
       const row = await publishedImage(c.req.param('id'))
       // La web se carga igual y muestra su propio mensaje.

@@ -7,7 +7,7 @@ import { nextOffset, pageQuerySchema } from '../services/paging.ts'
 import { cleanQuery, recordSearch, searchImages } from '../services/search.ts'
 import { suggest } from '../services/suggest.ts'
 
-const textSchema = z.object({ q: z.string().default('') })
+const textSchema = z.object({ q: z.string().default('').transform((q) => q.replaceAll('\0', ' ')) })
 
 export function searchRoutes({ db, ai, storage }: Deps) {
   return createRouter()

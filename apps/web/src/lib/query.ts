@@ -1,7 +1,16 @@
-import { QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import { RequestError } from './http.ts'
 
+let sessionLost = () => {}
+/** Qué hacer cuando el servidor ya no reconoce la sesión: venció o se cerró en otra pestaña. */
+export const onSessionLost = (run: () => void) => { sessionLost = run }
+const onError = (error: unknown) => {
+  if (error instanceof RequestError && error.status === 401 && error.code === 'sin-cuenta') sessionLost()
+}
+
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError }),
+  mutationCache: new MutationCache({ onError }),
   defaultOptions: {
     queries: {
       // Sin conexión debe fallar y ofrecer "Reintentar", no quedar esperando.

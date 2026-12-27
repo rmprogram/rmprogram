@@ -40,7 +40,7 @@ afterAll(async () => {
   await rm(dist, { recursive: true, force: true })
 })
 
-const site = (env: Record<string, string> = {}) => new Hono().route('/', pageRoutes({ ...t, env: readEnv(env) }, dist))
+const site = (env: Record<string, string> = {}) => new Hono().route('/', pageRoutes({ ...t, env: readEnv({ BETTER_AUTH_SECRET: 'x'.repeat(40), ...env }) }, dist))
 const meta = (html: string, key: string) =>
   [...html.matchAll(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`, 'g'))].map((m) => m[1])
 
@@ -73,8 +73,18 @@ test('un título con código sale escapado', async () => {
   expect(meta(html, 'og:description')).toEqual(['&#39; onload=&#39;x'])
 })
 
-test('oculta, apagada o inexistente: 404 con la web cargada y sin datos de la imagen', async () => {
-  for (const id of [hidden, off, 'no-existe']) {
+test('con la categoría apagada, un enlace ya compartido sigue abriendo', async () => {
+  const r = await site().request(`/i/${off}`)
+  expect(r.status).toBe(200)
+  expect(meta(await r.text(), 'og:title')).toEqual(['Apagada'])
+})
+
+test('un archivo de una versión anterior da 404, no la página de inicio', async () => {
+  expect((await site().request('/assets/panel-viejo.js')).status).toBe(404)
+})
+
+test('oculta o inexistente: 404 con la web cargada y sin datos de la imagen', async () => {
+  for (const id of [hidden, 'no-existe']) {
     const r = await site().request(`/i/${id}`)
     expect(r.status).toBe(404)
     const html = await r.text()
@@ -133,7 +143,7 @@ test('la vista previa es un JPEG con las medidas anunciadas, solo de imágenes p
   // Alto y ancho del marco SOF del JPEG.
   const frame = jpeg.findIndex((byte, i) => byte === 0xff && [0xc0, 0xc2].includes(jpeg[i + 1]!))
   expect([jpeg.readUInt16BE(frame + 7), jpeg.readUInt16BE(frame + 5)]).toEqual([800, 1200])
-  for (const id of [hidden, off, 'no-existe']) {
+  for (const id of [hidden, 'no-existe']) {
     expect((await site().request(`/i/${id}/vista.jpg`)).status).toBe(404)
   }
 })

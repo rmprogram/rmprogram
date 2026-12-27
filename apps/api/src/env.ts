@@ -17,9 +17,11 @@ export type Env = z.infer<typeof envSchema>
 
 export function readEnv(source: Record<string, string | undefined> = process.env): Env {
   const env = envSchema.parse(source)
+  // Una dirección pública con https es un servidor real, aunque nadie haya puesto NODE_ENV.
+  if (env.PUBLIC_URL.startsWith('https://')) env.NODE_ENV = 'production'
   if (env.NODE_ENV === 'production') {
     if (!env.PUBLIC_URL) throw new Error('Falta PUBLIC_URL')
-    if (env.BETTER_AUTH_SECRET.startsWith('solo-para-desarrollo')) throw new Error('Cambia BETTER_AUTH_SECRET')
+    if (env.BETTER_AUTH_SECRET.startsWith('solo-para-desarrollo')) throw new Error('Falta BETTER_AUTH_SECRET: pon un texto propio y secreto de 32 letras o más.')
   }
   return env
 }

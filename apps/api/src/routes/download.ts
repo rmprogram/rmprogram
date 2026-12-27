@@ -12,13 +12,15 @@ export function fileName(title: string, extension: string): string {
   return `${slug || 'imagen'}.${extension}`
 }
 
-/** Corre antes de identificar al visitante: la web es quien avisa de la descarga. */
+/**
+ * Corre antes de identificar al visitante: la web es quien avisa de la descarga.
+ * Apagar una categoría la saca del inicio y del buscador, no de los favoritos de nadie.
+ */
 export function downloadRoutes({ db, storage }: Deps) {
-  const { images, imageFiles, categories } = schema
+  const { images, imageFiles } = schema
   return createRouter().get('/images/:id/download', async (c) => {
     const [row] = await db.select({ title: images.title, key: imageFiles.key, mime: imageFiles.mime })
       .from(images)
-      .innerJoin(categories, and(eq(categories.id, images.categoryId), eq(categories.active, true)))
       .innerJoin(imageFiles, and(eq(imageFiles.imageId, images.id), eq(imageFiles.variant, 'original')))
       .where(and(eq(images.id, c.req.param('id')), eq(images.status, 'published')))
     const file = row && await storage.get(row.key)

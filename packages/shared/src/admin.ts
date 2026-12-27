@@ -30,10 +30,17 @@ export const categoryPatchSchema = z.object({
   position: z.number().int().min(0),
 }).partial().refine((v) => Object.keys(v).length > 0)
 
-export type AdminSettings = { monthlyLimitUsd: number; dailyLimitUsd: number; botPaused: boolean }
+export type AdminSettings = {
+  monthlyLimitUsd: number
+  dailyLimitUsd: number
+  botPaused: boolean
+  /** El límite es el total de la prueba. Termina al subirlo. */
+  trial: boolean
+}
 /** Lo apartado es para llamadas en marcha; lo confirmado ya se cobró. */
 export type SpendSplit = { settledUsd: number; reservedUsd: number }
-export type BotStop = 'paused' | 'zero' | 'month' | 'day'
+/** `offline`: hay pedidos esperando y nadie los toma. */
+export type BotStop = 'paused' | 'offline' | 'zero' | 'month' | 'day'
 export type JobKind = 'daily' | 'search' | 'load' | 'compare'
 export type JobStatus = 'pending' | 'running' | 'waiting_batch' | 'done' | 'failed' | 'rejected' | 'budget'
 
@@ -52,7 +59,8 @@ export type AdminJob = {
 export type AdminCategory = { id: string; name: string; active: boolean; published: number; hidden: number }
 export type AdminSummary = {
   settings: AdminSettings
-  spend: { today: SpendSplit; month: SpendSplit }
+  /** `period` es el mes o, mientras dure, toda la prueba. */
+  spend: { today: SpendSplit; period: SpendSplit }
   stopped: BotStop | null
   jobs: AdminJob[]
   categories: AdminCategory[]

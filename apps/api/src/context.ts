@@ -8,6 +8,7 @@ import { HTTPException } from 'hono/http-exception'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { z } from 'zod'
 import type { Env } from './env.ts'
+import type { Limits } from './services/limiter.ts'
 import type { Mailer } from './services/mailer.ts'
 import { readSessionUser } from './services/session.ts'
 import { resolveViewer } from './services/viewer.ts'
@@ -19,6 +20,8 @@ export type Deps = {
   env: Env
   /** Sin él, correo en consola (desarrollo) o error en el registro (producción). */
   mailer?: Mailer
+  /** Topes por conexión. Las pruebas comparten uno entre varias sesiones. */
+  limits?: Limits
   /** Las pruebas lo reemplazan para simular una sesión. */
   getUser?: (headers: Headers) => Promise<SessionUser | null>
 }
@@ -61,7 +64,8 @@ export const requireOwner: MiddlewareHandler<AppEnv> = async (c, next) => {
 
 export function valid<S extends z.ZodType, T extends 'json' | 'query' | 'param'>(target: T, schema: S) {
   return zValidator(target, schema, (result) => {
-    if (!result.success) throw new ApiError(400, 'datos-invalidos', 'Revisa los datos e inténtalo otra vez.')
+    // PostgreSQL no admite el carácter nulo en ningún texto.
+    if (!result.success || JSON.stringify(result.data).includes('\\u0000')) throw new ApiError(400, 'datos-invalidos', 'Revisa los datos e inténtalo otra vez.')
   })
 }
 
