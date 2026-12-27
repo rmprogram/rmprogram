@@ -24,6 +24,12 @@ export default defineConfig(({ mode }) => {
       },
     ],
     envDir: root,
+    build: {
+      rolldownOptions: {
+        // La web usa la marca y los tipos. Sin esto, los esquemas de zod viajarían en el paquete inicial.
+        treeshake: { moduleSideEffects: [{ test: /packages\/shared\/src/, sideEffects: false }] },
+      },
+    },
     server: {
       port: Number(env.WEB_PORT || 5173),
       strictPort: true,
