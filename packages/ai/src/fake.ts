@@ -33,6 +33,7 @@ export type FakeOptions = { nowUsd?: number; batchUsd?: number }
 export function createFakeAi(options: FakeOptions = {}): AiProvider {
   const { nowUsd = 0.0247, batchUsd = 0.0124 } = options
   const batches = new Map<string, BatchItem[]>()
+  const sent = new Map<string, string>()
   return {
     name: 'fake',
     async writeIdeas(input) { return { ideas: fakeIdeas(input), costUsd: 0 } },
@@ -42,10 +43,15 @@ export function createFakeAi(options: FakeOptions = {}): AiProvider {
     async generate({ prompt, shape }) {
       return { image: await drawFake(prompt, shape), mime: 'image/png', costUsd: nowUsd, model: 'muestra' }
     },
-    async submitBatch(items) {
+    async submitBatch(items, key) {
       const batchId = `muestra-${randomUUID()}`
       batches.set(batchId, items)
+      sent.set(key, batchId)
       return { batchId }
+    },
+    async findBatch(key) {
+      const batchId = sent.get(key)
+      return batchId ? { batchId } : null
     },
     async readBatch(batchId) {
       const items = batches.get(batchId)

@@ -52,7 +52,10 @@ export interface AiProvider {
   }): Promise<{ ideas: Idea[]; costUsd: number }>
   moderate(input: { text?: string; image?: Buffer }): Promise<{ allowed: boolean; reason?: string }>
   generate(input: { prompt: string; shape: Shape }): Promise<GeneratedImage>
-  submitBatch(items: BatchItem[]): Promise<{ batchId: string }>
+  /** `key` marca el envío, para encontrarlo si la respuesta no llega. */
+  submitBatch(items: BatchItem[], key: string): Promise<{ batchId: string }>
+  /** Busca entre los lotes recientes el que lleva esa marca. */
+  findBatch(key: string): Promise<{ batchId: string } | null>
   readBatch(batchId: string): Promise<{ status: 'running' | 'done' | 'failed'; results: BatchResult[] }>
   /** Vectores de 1536 números, normalizados, en el mismo orden de entrada. */
   embed(texts: string[]): Promise<{ vectors: number[][]; costUsd: number }>

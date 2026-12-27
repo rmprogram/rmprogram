@@ -44,7 +44,7 @@ test('un modelo de imagen sin precio falla antes de gastar', async () => {
   const { ai } = setup({ images: { generate }, files: { create }, batches: { create } }, { OPENAI_IMAGE_MODEL: 'otro-modelo' })
   expect(() => ai.estimateImageUsd('now')).toThrow('otro-modelo')
   await expect(ai.generate({ prompt: 'x', shape: 'square' })).rejects.toThrow('precio')
-  await expect(ai.submitBatch([{ customId: 'a', prompt: 'x', shape: 'square' }])).rejects.toThrow('precio')
+  await expect(ai.submitBatch([{ customId: 'a', prompt: 'x', shape: 'square' }], "x")).rejects.toThrow('precio')
   expect(generate).not.toHaveBeenCalled()
   expect(create).not.toHaveBeenCalled()
 })
@@ -142,15 +142,28 @@ test('el lote se envía como un archivo y sin reintentos que dupliquen', async (
   const upload = vi.fn(async (_body: { file: File; purpose: string }) => ({ id: 'file-1' }))
   const create = vi.fn(async (_body: unknown) => ({ id: 'batch-1' }))
   const { ai } = setup({ files: { create: upload }, batches: { create } })
-  expect(await ai.submitBatch([{ customId: 'a', prompt: 'faro', shape: 'landscape' }])).toEqual({ batchId: 'batch-1' })
+  expect(await ai.submitBatch([{ customId: 'a', prompt: 'faro', shape: 'landscape' }], 'envio-1')).toEqual({ batchId: 'batch-1' })
   expect(JSON.parse((await upload.mock.calls[0]![0].file.text()).trim())).toEqual({
     custom_id: 'a', method: 'POST', url: '/v1/images/generations',
     body: { model: 'gpt-image-2.6-flare', quality: 'medium', size: '1536x1024', n: 1, output_format: 'png', prompt: 'faro' },
   })
-  expect(create).toHaveBeenCalledWith({ input_file_id: 'file-1', endpoint: '/v1/images/generations', completion_window: '24h' })
+  expect(create).toHaveBeenCalledWith({ input_file_id: 'file-1', endpoint: '/v1/images/generations', completion_window: '24h', metadata: { envio: 'envio-1' } })
+  // Un 500 puede llegar con el lote ya creado: no se repite y queda en duda.
   create.mockReset().mockRejectedValue(httpError(500))
-  await expect(ai.submitBatch([{ customId: 'a', prompt: 'faro', shape: 'square' }])).rejects.toThrow()
+  await expect(ai.submitBatch([{ customId: 'a', prompt: 'faro', shape: 'square' }], 'envio-2')).rejects.toMatchObject({ charge: 'unknown' })
   expect(create).toHaveBeenCalledTimes(1)
+  create.mockReset().mockRejectedValue(httpError(400))
+  await expect(ai.submitBatch([{ customId: 'a', prompt: 'faro', shape: 'square' }], 'envio-3')).rejects.toMatchObject({ charge: 0 })
+})
+
+test('encuentra un lote ya enviado por su marca', async () => {
+  const list = vi.fn(async function* () {
+    yield { id: 'batch-9', metadata: null }
+    yield { id: 'batch-1', metadata: { envio: 'envio-1' } }
+  })
+  const { ai } = setup({ batches: { list: () => list() } })
+  expect(await ai.findBatch('envio-1')).toEqual({ batchId: 'batch-1' })
+  expect(await ai.findBatch('envio-5')).toBeNull()
 })
 
 test('lee un lote caducado: entrega lo que salió, a mitad de precio', async () => {

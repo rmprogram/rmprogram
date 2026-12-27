@@ -15,6 +15,13 @@
       "when": 1798342209517,
       "tag": "0001_seguridad_por_filas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798345752000,
+      "tag": "0002_envio_en_duda",
+      "breakpoints": true
     }
   ]
 }

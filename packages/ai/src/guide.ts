@@ -151,8 +151,8 @@ const textRule = (guide: Guide) => (guide.conTexto
 export function briefFor(
   categoryId: string, count: number, random: () => number = Math.random,
 ): { foto: string; texto: string; temas: string[] } | undefined {
-  const guide = GUIDES[categoryId]
-  if (!guide) return undefined
+  if (!Object.hasOwn(GUIDES, categoryId)) return undefined
+  const guide = GUIDES[categoryId]!
   const shuffle = (list: string[]) =>
     list.map((item) => ({ item, k: random() })).sort((a, b) => a.k - b.k).map(({ item }) => item)
   const steady = shuffle(guide.temas)

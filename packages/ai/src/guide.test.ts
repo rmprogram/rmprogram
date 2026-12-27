@@ -32,3 +32,7 @@ test('ningún tema se repite dentro de su categoría', () => {
     expect(new Set([...temas, ...tendencias]).size).toBe(temas.length + tendencias.length)
   }
 })
+
+test('una categoría sin guía no se confunde con algo propio del lenguaje', () => {
+  expect(briefFor('constructor', 5)).toBeUndefined()
+})

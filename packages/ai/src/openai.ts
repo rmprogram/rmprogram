@@ -12,6 +12,8 @@ import {
 
 const EMBEDDING_MODEL = 'text-embedding-3-small'
 const MODERATION_MODEL = 'omni-moderation-latest'
+/** Lotes recientes entre los que se busca uno en duda. */
+const MAX_LISTED = 300
 const BATCH_ENDPOINT = '/v1/images/generations'
 /** Esperas entre reintentos de fallas pasajeras. */
 const DELAYS = [1000, 2000, 4000]
@@ -20,7 +22,7 @@ const IDEA_RULES = `Escribes ideas para una galería de inspiración: la gente e
 Prohibido: personas reales, marcas, logotipos, personajes con dueño, contenido sexual, violencia y menores en situaciones delicadas. Las personas son siempre adultas.
 Cada idea se entiende de un vistazo y se puede hacer en la vida real: di colores, materiales y formas concretas.
 "temas" trae un punto de partida para cada idea: usa uno distinto en cada una y dale un detalle propio. Si hay "tema", todas tratan de eso.
-"foto" dice cómo se ven las imágenes de esta categoría: respétalo en "prompt".
+"foto" dice cómo se ven las imágenes de esta categoría: respétalo en "prompt". Si el "tema" muestra otra cosa, manda el tema y de "foto" toma solo la luz y el ambiente.
 "prompt" describe la imagen con detalle: tema, lugar, luz, encuadre y texturas. "texto" dice si puede llevar palabras; si no viene, ninguna.
 Si es una foto, debe parecer tomada por una persona en un lugar real: luz natural, objetos con uso, pequeñas imperfecciones, colores naturales y composición sin simetría perfecta. Evita la piel lisa como plástico, el brillo exagerado, los colores saturados, los fondos irreales y las manos con dedos de más.
 Varía luz, encuadre y ambiente. Unas tres de cada cuatro en vertical (portrait), el resto cuadradas u horizontales.
@@ -52,14 +54,14 @@ export function createOpenAiProvider(
   const hide = (text: string) => (key ? text.replaceAll(key, '***') : text).replace(/sk-[\w*.-]+/g, '***')
 
   /** Sin el error original: podría arrastrar la clave en el mensaje o las cabeceras. */
-  function clean(error: unknown, paid: boolean): AiError {
+  function clean(error: unknown, kind: 'safe' | 'paid' | 'once'): AiError {
     if (error instanceof AiError) return error
     const status = (error as { status?: number }).status
     const code = String((error as { code?: unknown }).code ?? '')
     const message = hide(error instanceof Error ? error.message : String(error))
     return new AiError(`OpenAI: ${message}`, {
-      // Si respondió con un error, no cobró. Si no respondió, no se sabe.
-      charge: paid && status === undefined ? 'unknown' : 0,
+      // Si respondió con un error, no cobró. Si no respondió, o falló al crear un lote, no se sabe.
+      charge: kind !== 'safe' && (status === undefined || (kind === 'once' && status >= 500)) ? 'unknown' : 0,
       blocked: /moderation|content_policy|safety/.test(code),
     })
   }
@@ -79,7 +81,7 @@ export function createOpenAiProvider(
           || (kind !== 'once' && status !== undefined && status >= 500)
           || (kind === 'safe' && error instanceof OpenAI.APIConnectionError)
         const delay = DELAYS[attempt]
-        if (!again || delay === undefined) throw clean(error, kind !== 'safe')
+        if (!again || delay === undefined) throw clean(error, kind)
         await sleep(delay)
       }
     }
@@ -215,7 +217,7 @@ export function createOpenAiProvider(
       return { vectors, costUsd: embeddingCost(EMBEDDING_MODEL, response.usage.prompt_tokens) }
     },
 
-    async submitBatch(items) {
+    async submitBatch(items, key) {
       estimate({ model, quality, size: '1024x1536' }, true) // Falla aquí si no hay precio.
       const lines = items.map(({ customId, prompt, shape }) => JSON.stringify({
         custom_id: customId, method: 'POST', url: BATCH_ENDPOINT,
@@ -224,9 +226,20 @@ export function createOpenAiProvider(
       const data = Buffer.from(`${lines.join('\n')}\n`)
       const file = await call('safe', async () => client.files.create({ file: await toFile(data, 'lote.jsonl'), purpose: 'batch' }))
       const batch = await call('once', () => client.batches.create({
-        input_file_id: file.id, endpoint: BATCH_ENDPOINT, completion_window: '24h',
+        input_file_id: file.id, endpoint: BATCH_ENDPOINT, completion_window: '24h', metadata: { envio: key },
       }))
       return { batchId: batch.id }
+    },
+
+    async findBatch(key) {
+      return call('safe', async () => {
+        let seen = 0
+        for await (const batch of client.batches.list({ limit: 100 })) {
+          if (batch.metadata?.envio === key) return { batchId: batch.id }
+          if (++seen >= MAX_LISTED) break
+        }
+        return null
+      })
     },
 
     async readBatch(batchId) {

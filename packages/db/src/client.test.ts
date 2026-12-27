@@ -26,3 +26,13 @@ test('ninguna tabla queda abierta a la API pública de Supabase', async () => {
   const policies = await t.db.$client.query('select 1 from pg_policies')
   expect(policies.rowCount).toBe(0)
 })
+
+test('una contraseña con signos sueltos se explica sin mostrarla', () => {
+  for (const url of ['postgres://u:cla#ve/secreta@host:5432/postgres', 'postgres://u:12#secreta@host:5432/postgres', 'postgres://u:cla?secreta@host/postgres']) {
+    let error: unknown
+    try { connectionOptions(url) } catch (e) { error = e }
+    expect(error).toBeInstanceOf(Error)
+    expect((error as Error).message).toContain('codificad')
+    expect(JSON.stringify(error, Object.getOwnPropertyNames(error))).not.toContain('secreta')
+  }
+})

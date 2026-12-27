@@ -217,3 +217,82 @@ test('dos procesos no ejecutan el mismo trabajo a la vez', async () => {
   expect(generate).toHaveBeenCalledTimes(2)
   expect(await published()).toHaveLength(2)
 })
+
+/** Deja un lote a medias, como si el proceso hubiera muerto con el saldo ya apartado. */
+async function cutShort(sendingAt: Date | null, count = 2) {
+  const id = await job({ requested: count })
+  for (let i = 0; i < count; i++) {
+    const title = `Uñas ${i}`
+    const { vectors } = await base.embed([title])
+    const reservation = await reserveSpend(t.db, { kind: 'image', amountUsd: 0.0124, jobId: id })
+    await t.db.insert(schema.generationItems).values({
+      jobId: id, categoryId: 'unas', idea: idea(title), embedding: vectors[0]!, spendId: reservation!.id,
+    })
+  }
+  await t.db.update(schema.generationJobs).set({ status: 'running', sendingAt }).where(eq(schema.generationJobs.id, id))
+  return id
+}
+
+test('si murió antes de enviar el lote, lo apartado vuelve y las imágenes se crean', async () => {
+  const id = await cutShort(null)
+  await runJob(t.deps, id)
+  expect(await published()).toHaveLength(2)
+  expect((await getSpend(t.db)).monthUsd).toBeCloseTo(2 * 0.0124, 6)
+  expect((await spends()).filter((s) => s.status === 'released')).toHaveLength(2)
+})
+
+test('un lote que llegó sin respuesta se recoge en vez de pagarlo otra vez', async () => {
+  const fake = createFakeAi()
+  const { ai, submitBatch } = spyAi({
+    submitBatch: async (batch, key) => {
+      await fake.submitBatch(batch, key)
+      throw new AiError('se cortó la red', { charge: 'unknown' })
+    },
+    findBatch: fake.findBatch,
+    readBatch: fake.readBatch,
+  })
+  const id = await job({ requested: 3 })
+  await runJob({ ...t.deps, ai }, id)
+  expect(submitBatch).toHaveBeenCalledTimes(1)
+  expect(await published()).toHaveLength(3)
+  expect((await read(id)).status).toBe('done')
+  expect((await getSpend(t.db)).monthUsd).toBeCloseTo(3 * 0.0124, 6)
+})
+
+test('si no se sabe si el lote llegó, espera sin reenviar ni soltar el saldo', async () => {
+  const id = await cutShort(new Date())
+  const { ai, submitBatch } = spyAi()
+  await runJob({ ...t.deps, ai, waitForBatch: false }, id)
+  expect(submitBatch).not.toHaveBeenCalled()
+  expect((await read(id)).status).toBe('waiting_batch')
+  expect((await getSpend(t.db)).monthUsd).toBeCloseTo(2 * 0.0124, 6)
+})
+
+test('si pasado un rato el lote no aparece, suelta el saldo y lo envía de nuevo', async () => {
+  const id = await cutShort(new Date(Date.now() - 11 * 60_000))
+  const { ai, submitBatch } = spyAi()
+  await runJob({ ...t.deps, ai }, id)
+  expect(submitBatch).toHaveBeenCalledTimes(1)
+  expect(await published()).toHaveLength(2)
+  expect((await getSpend(t.db)).monthUsd).toBeCloseTo(2 * 0.0124, 6)
+})
+
+test('si el proveedor no contesta al buscar el lote, el trabajo queda para después', async () => {
+  const id = await cutShort(new Date(Date.now() - 11 * 60_000))
+  const { ai, submitBatch } = spyAi({ findBatch: async () => { throw new AiError('sin red') } })
+  await runJob({ ...t.deps, ai, waitForBatch: false }, id)
+  expect(submitBatch).not.toHaveBeenCalled()
+  expect((await read(id)).status).toBe('waiting_batch')
+})
+
+test('una caída larga del almacén no pierde imágenes pagadas', async () => {
+  const id = await job({ requested: 3 })
+  const down = { ...t.storage, put: async () => { throw new Error('almacén caído') } }
+  const { ai, submitBatch } = spyAi()
+  for (let i = 0; i < 4; i++) await runJob({ ...t.deps, ai, storage: down }, id).catch(() => {})
+  expect((await read(id)).status).toBe('waiting_batch')
+  await runJob({ ...t.deps, ai }, id)
+  expect(submitBatch).toHaveBeenCalledTimes(1)
+  expect(await published()).toHaveLength(3)
+  expect((await getSpend(t.db)).monthUsd).toBeCloseTo(3 * 0.0124, 6)
+})

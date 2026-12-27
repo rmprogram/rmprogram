@@ -66,7 +66,7 @@ export function createWallet(db: Db, options: { jobId?: string; ignoreDaily?: bo
       if (amountUsd <= 0) return Infinity
       const [limits, used] = await Promise.all([getSettings(db), getSpend(db)])
       const left = Math.min(
-        limits.monthlyLimitUsd - used.monthUsd,
+        limits.monthlyLimitUsd - used.countedUsd,
         ignoreDaily ? Infinity : limits.dailyLimitUsd - used.todayUsd,
         cap ? cap.maxUsd - cap.spentUsd : Infinity,
       )

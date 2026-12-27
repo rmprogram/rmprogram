@@ -9,7 +9,7 @@ beforeAll(async () => { t = await createTestDb() })
 afterAll(() => t.close())
 beforeEach(async () => {
   await t.db.delete(spend)
-  await updateSettings(t.db, { monthlyLimitUsd: 5, dailyLimitUsd: 100, botPaused: false })
+  await updateSettings(t.db, { monthlyLimitUsd: 5, dailyLimitUsd: 100, botPaused: false, trial: false })
 })
 
 const spent = (amountUsd: number) => t.db.insert(spend).values({ kind: 'image', status: 'settled', amountUsd })
@@ -59,4 +59,15 @@ test('una carga manual salta el límite del día y nunca el del mes', async () =
 test('el gasto de meses anteriores no cuenta', async () => {
   await t.db.insert(spend).values({ kind: 'image', status: 'settled', amountUsd: 5, createdAt: new Date('2020-01-15') })
   expect(await image(0.01)).not.toBeNull()
+})
+
+test('en la prueba el límite es el total: un mes nuevo no lo renueva', async () => {
+  const before = new Date(Date.now() - 40 * 86_400_000)
+  await t.db.insert(spend).values({ kind: 'image', status: 'settled', amountUsd: 4.99, createdAt: before })
+  await updateSettings(t.db, { trial: true })
+  expect(await image(0.02)).toBeNull()
+  expect((await getSpend(t.db)).countedUsd).toBeCloseTo(4.99, 6)
+  await updateSettings(t.db, { trial: false })
+  expect(await image(0.02)).not.toBeNull()
+  expect((await getSpend(t.db)).countedUsd).toBeCloseTo(0.02, 6)
 })

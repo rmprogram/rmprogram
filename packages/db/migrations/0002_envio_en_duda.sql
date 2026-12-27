@@ -1,0 +1,1 @@
+ALTER TABLE "generation_jobs" ADD COLUMN "sending_at" timestamp with time zone;

@@ -1,4 +1,4 @@
-import { ideaSchema, type AiProvider, type GeneratedImage } from '@vizora/ai'
+import { AiError, ideaSchema, type AiProvider, type GeneratedImage } from '@vizora/ai'
 import { getSettings, schema, type Db } from '@vizora/db'
 import { ingestImage, type Storage } from '@vizora/media'
 import { TRIAL_CATEGORY_IDS } from '@vizora/shared'
@@ -16,6 +16,8 @@ export type BotDeps = {
   waitForBatch?: boolean
   pollMs?: number
   maxWaitMs?: number
+  /** Cuánto se espera a que aparezca un lote enviado sin respuesta antes de darlo por no enviado. */
+  sendGraceMs?: number
   cap?: Cap
   /** Carga pedida a mano en esta corrida: salta el límite del día y completa lo pedido. */
   manualLoad?: boolean
@@ -31,6 +33,9 @@ type Status = Job['status']
 const MAX_ATTEMPTS = 3
 const JOB_LOCK = 727_002
 const HEARTBEAT_MS = 60_000
+const SEND_GRACE_MS = 10 * 60_000
+/** Días que se insiste en guardar una imagen ya pagada. */
+const KEEP_TRYING_MS = 7 * 86_400_000
 const LIMIT_REACHED = 'Se alcanzó el límite de gasto.'
 const OPEN: Status[] = ['pending', 'running', 'waiting_batch']
 
@@ -56,6 +61,8 @@ async function updateItem(db: Db, id: string, values: Partial<typeof schema.gene
 
 /** Tras un intento fallido: otra vez, o se abandona. */
 const retryStatus = (attempts: number) => (attempts >= MAX_ATTEMPTS ? 'failed' as const : 'pending' as const)
+
+const sendKey = (jobId: string, sendingAt: Date) => `${jobId}/${sendingAt.getTime()}`
 
 /** Ejecuta o retoma un trabajo. Si otro proceso lo tiene, no hace nada. */
 export async function runJob(deps: BotDeps, jobId: string): Promise<void> {
@@ -83,14 +90,19 @@ async function execute(deps: BotDeps, jobId: string): Promise<void> {
   const wallet = createWallet(db, { jobId, ignoreDaily: deps.manualLoad, cap: deps.cap })
   const startedAt = Date.now()
   await updateJob(db, jobId, { status: 'running' })
+  const sendingAt = async () => (await db.select({ at: schema.generationJobs.sendingAt })
+    .from(schema.generationJobs).where(eq(schema.generationJobs.id, jobId)))[0]!.at
 
   try {
     let limited = false
     for (;;) {
       const items = await loadItems(db, jobId)
+      const unanswered = await sendingAt()
       const submitted = items.filter((i) => i.status === 'submitted')
-      if (submitted.length) {
-        if (await collect(deps, wallet, jobId, submitted)) continue
+      if (unanswered || submitted.length) {
+        if (unanswered
+          ? await resolveSending(deps, wallet, jobId, unanswered, items)
+          : await collect(deps, wallet, jobId, submitted)) continue
         const wait = deps.waitForBatch && !deps.signal?.aborted && Date.now() - startedAt < (deps.maxWaitMs ?? 25 * 3_600_000)
         if (!wait) return await updateJob(db, jobId, { status: 'waiting_batch' })
         await delay(deps.pollMs ?? 30_000, undefined, { signal: deps.signal }).catch(() => {})
@@ -117,7 +129,13 @@ async function execute(deps: BotDeps, jobId: string): Promise<void> {
         break
       }
       // Las reservas que sigan abiertas son de un proceso que se cortó a medias.
-      for (const item of pending) if (item.spendId) await wallet.assumeCharged(item.spendId)
+      for (const item of pending) {
+        if (!item.spendId) continue
+        // Al momento, se pide justo después de apartar: pudo cobrarse. Un lote sin marca de envío no salió.
+        if (job.kind === 'search') await wallet.assumeCharged(item.spendId)
+        else await wallet.release(item.spendId)
+        await updateItem(db, item.id, { spendId: null })
+      }
 
       const sent = job.kind === 'search'
         ? await createNow(deps, wallet, pending[0]!)
@@ -127,8 +145,11 @@ async function execute(deps: BotDeps, jobId: string): Promise<void> {
     await finish(db, jobId, limited)
   } catch (error) {
     // Con un lote enviado el trabajo sigue vivo: se recoge en otra corrida sin pagar de nuevo.
-    const waiting = (await loadItems(db, jobId)).some((i) => i.status === 'submitted')
-    await updateJob(db, jobId, { status: waiting ? 'waiting_batch' : 'failed', error: (error as Error).message })
+    const items = await loadItems(db, jobId)
+    const waiting = items.some((i) => i.status === 'submitted') || await sendingAt()
+    // Con saldo apartado queda abierto, para que otra corrida lo devuelva.
+    const held = items.some((i) => i.status === 'pending' && i.spendId)
+    await updateJob(db, jobId, { status: waiting ? 'waiting_batch' : held ? 'pending' : 'failed', error: (error as Error).message })
     throw error
   }
 }
@@ -175,7 +196,7 @@ async function plan(
     if (!ids.length) return { status: 'failed', error: 'No hay categorías activas entre las pedidas.' }
     topics = Array.from({ length: count }, (_, i) => ({ categoryId: ids[i % ids.length]! }))
   } else {
-    topics = await chooseTopics(db, count)
+    topics = await chooseTopics(db, count, (topic) => categoryFor(db, ai, wallet, topic))
   }
 
   const written = await writeIdeas(deps, wallet, topics)
@@ -269,27 +290,65 @@ async function submit(deps: BotDeps, wallet: Wallet, jobId: string, pending: Ite
   }
   if (!batch.length) return pending.every((i) => i.attempts >= MAX_ATTEMPTS)
 
+  const lines = batch.map(({ item }) => {
+    const { prompt, shape } = ideaSchema.parse(item.idea)
+    return { customId: item.id, prompt, shape }
+  })
+  const sendingAt = new Date()
+  // Queda escrito antes de llamar: si la respuesta no llega, se busca el lote en vez de pagarlo otra vez.
+  await updateJob(db, jobId, { sendingAt })
+  let batchId: string
   try {
-    const { batchId } = await ai.submitBatch(batch.map(({ item }) => {
-      const { prompt, shape } = ideaSchema.parse(item.idea)
-      return { customId: item.id, prompt, shape }
-    }))
-    await db.transaction(async (tx) => {
-      await tx.update(schema.generationJobs).set({ batchId, updatedAt: new Date() }).where(eq(schema.generationJobs.id, jobId))
-      for (const { item } of batch) {
-        await tx.update(schema.generationItems).set({ status: 'submitted', attempts: item.attempts + 1 })
-          .where(eq(schema.generationItems.id, item.id))
-      }
-    })
-    deps.log?.(`Lote enviado con ${batch.length} imágenes.`)
+    ({ batchId } = await ai.submitBatch(lines, sendKey(jobId, sendingAt)))
   } catch (error) {
-    for (const { item, reservation } of batch) {
-      await wallet.fail(reservation, error)
-      const attempts = item.attempts + 1
-      await updateItem(db, item.id, { status: retryStatus(attempts), attempts, spendId: null, error: (error as Error).message })
-    }
     deps.log?.(`No se pudo enviar el lote: ${(error as Error).message}`)
+    if (error instanceof AiError && error.charge === 'unknown') return true
+    await giveBack(db, wallet, jobId, batch.map(({ item, reservation }) => ({ ...item, spendId: reservation.id })), (error as Error).message)
+    return true
   }
+  await markSubmitted(db, jobId, batchId, batch.map(({ item }) => item))
+  deps.log?.(`Lote enviado con ${batch.length} imágenes.`)
+  return true
+}
+
+async function markSubmitted(db: Db, jobId: string, batchId: string, items: Item[]) {
+  await db.transaction(async (tx) => {
+    await tx.update(schema.generationJobs).set({ batchId, sendingAt: null, updatedAt: new Date() }).where(eq(schema.generationJobs.id, jobId))
+    for (const item of items) {
+      await tx.update(schema.generationItems).set({ status: 'submitted', attempts: item.attempts + 1 })
+        .where(eq(schema.generationItems.id, item.id))
+    }
+  })
+}
+
+/** El lote no salió: devuelve lo apartado y cuenta el intento. */
+async function giveBack(db: Db, wallet: Wallet, jobId: string, items: Item[], error: string) {
+  for (const item of items) {
+    await wallet.release(item.spendId)
+    const attempts = item.attempts + 1
+    await updateItem(db, item.id, { status: retryStatus(attempts), attempts, spendId: null, error })
+  }
+  await updateJob(db, jobId, { sendingAt: null })
+}
+
+/** Averigua si llegó un lote que quedó sin respuesta. Devuelve false si todavía no se sabe. */
+async function resolveSending(deps: BotDeps, wallet: Wallet, jobId: string, sendingAt: Date, items: Item[]): Promise<boolean> {
+  const { db, ai } = deps
+  const held = items.filter((i) => i.status === 'pending' && i.spendId)
+  let found: { batchId: string } | null
+  try {
+    found = await ai.findBatch(sendKey(jobId, sendingAt))
+  } catch (error) {
+    deps.log?.(`No se pudo consultar el lote: ${(error as Error).message}`)
+    return false
+  }
+  if (found) {
+    await markSubmitted(db, jobId, found.batchId, held)
+    return true
+  }
+  // Uno recién creado puede tardar en aparecer.
+  if (Date.now() - sendingAt.getTime() < (deps.sendGraceMs ?? SEND_GRACE_MS)) return false
+  await giveBack(db, wallet, jobId, held, 'El lote no llegó a enviarse.')
   return true
 }
 
@@ -301,6 +360,7 @@ async function collect(deps: BotDeps, wallet: Wallet, jobId: string, submitted: 
   const batch = await ai.readBatch(job!.batchId ?? '')
   if (batch.status === 'running') return false
   const results = new Map(batch.results.map((r) => [r.customId, r]))
+  let unsaved: unknown
 
   for (const item of submitted) {
     const result = results.get(item.id)
@@ -310,11 +370,9 @@ async function collect(deps: BotDeps, wallet: Wallet, jobId: string, submitted: 
         await publish(deps, item, result)
       } catch (error) {
         // La imagen ya está pagada: sigue en el lote para volver a guardarla sin pedirla otra vez.
-        const attempts = item.attempts + 1
-        await updateItem(db, item.id, {
-          attempts, status: attempts >= MAX_ATTEMPTS ? 'failed' : 'submitted', error: (error as Error).message,
-        })
-        if (attempts < MAX_ATTEMPTS) throw error
+        const tired = Date.now() - item.createdAt.getTime() > KEEP_TRYING_MS
+        await updateItem(db, item.id, { status: tired ? 'failed' : 'submitted', error: (error as Error).message })
+        if (!tired) unsaved ??= error
       }
       continue
     }
@@ -327,6 +385,7 @@ async function collect(deps: BotDeps, wallet: Wallet, jobId: string, submitted: 
       error: result?.error ?? 'El lote no entregó la imagen.',
     })
   }
+  if (unsaved) throw unsaved
   return true
 }
 

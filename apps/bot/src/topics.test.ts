@@ -8,12 +8,16 @@ const t = await createTestBot()
 afterAll(() => t.close())
 beforeEach(() => t.reset())
 
-const search = (query: string, results: number) => ({ query, normalized: query, results })
+const people = async (count: number) =>
+  (await t.db.insert(schema.viewers).values(Array.from({ length: count }, () => ({}))).returning()).map((v) => v.id)
+const search = (query: string, results: number, viewerId: string) => ({ query, normalized: query, results, viewerId })
 
 test('de 10, 6 salen de la demanda y 4 se reparten entre categorías activas', async () => {
+  const [a, b, c] = await people(3) as [string, string, string]
   await t.db.insert(schema.searches).values([
-    search('faros antiguos', 0), search('faros antiguos', 0), search('cactus enanos', 3),
-    search('cocina azul', 5), search('gato', 40),
+    search('faros antiguos', 0, a), search('faros antiguos', 0, b), search('faros antiguos', 0, c),
+    search('cactus enanos', 3, a), search('cactus enanos', 3, b),
+    search('cocina azul', 5, a), search('cocina azul', 5, b), search('gato', 40, a),
   ])
   await t.db.update(schema.categories).set({ active: false }).where(eq(schema.categories.id, 'autos'))
   const chosen = await chooseTopics(t.db, 10)
@@ -26,6 +30,30 @@ test('de 10, 6 salen de la demanda y 4 se reparten entre categorías activas', a
   const spread = chosen.filter((c) => !c.topic).map((c) => c.categoryId)
   expect(new Set(spread).size).toBe(4)
   expect(chosen.map((c) => c.categoryId)).not.toContain('autos')
+})
+
+test('una sola persona no decide lo que crea el bot', async () => {
+  const [a] = await people(1) as [string]
+  const { vectors } = await t.ai.embed(['moto'])
+  await t.db.insert(schema.images).values({
+    id: 'img1', categoryId: 'motos', title: 'Moto roja', description: '', alt: '', prompt: '', shape: 'square',
+    width: 1, height: 1, color: '#000000', embedding: vectors[0]!, model: 'x', tags: ['moto'],
+  })
+  await t.db.insert(schema.searches).values([
+    // Letras al azar: nada en la galería se le parece y nadie más lo pidió.
+    ...Array.from({ length: 24 }, (_, i) => search(`asdf jkl ${i}`, 0, a)),
+    ...['azul', 'verde', 'negra', 'blanca', 'vieja'].map((color) => search(`moto ${color}`, 1, a)),
+  ])
+  const topics = (await chooseTopics(t.db, 40)).map((c) => c.topic).filter((topic) => topic !== undefined)
+  expect(topics.filter((topic) => topic.startsWith('asdf'))).toHaveLength(0)
+  expect(new Set(topics).size).toBeLessThanOrEqual(3)
+})
+
+test('lo nuevo que piden varias personas va a la categoría que diga el parecido', async () => {
+  const [a, b] = await people(2) as [string, string]
+  await t.db.insert(schema.searches).values([search('patineta eléctrica', 0, a), search('patineta eléctrica', 0, b)])
+  const chosen = await chooseTopics(t.db, 10, async () => 'motos')
+  expect(chosen.find((c) => c.topic === 'patineta eléctrica')?.categoryId).toBe('motos')
 })
 
 test('sin demanda todo se reparte', async () => {

@@ -9,6 +9,8 @@ const DEMAND_SHARE = 0.6
 /** Veces que puede repetirse un mismo pedido en una tanda. */
 const PER_DEMAND = 2
 const RECENT_DAYS = 14
+/** Pedidos distintos que cuentan de una misma persona, para que nadie decida solo lo que se crea. */
+const PER_PERSON = 3
 
 /** Categorías activas, primero las que tienen menos imágenes. */
 export async function activeCategories(db: Db) {
@@ -20,20 +22,43 @@ export async function activeCategories(db: Db) {
     .orderBy(sql`count(${images.id})`, asc(categories.position), asc(categories.id))
 }
 
-/** Lo que se busca y casi no hay. La categoría sale de las imágenes que coinciden en palabras. */
+/**
+ * Lo que se busca y casi no hay, primero lo que piden más personas.
+ * La categoría sale de las imágenes que coinciden. Si no se parece a nada de la galería,
+ * hace falta que lo pidan dos personas: una sola puede haber escrito cualquier cosa.
+ */
 async function scarceSearches(db: Db, limit: number): Promise<{ topic: string; categoryId: string | null }[]> {
   const { rows } = await db.execute<{ topic: string; categoryId: string | null }>(sql`
-    select s.normalized as topic, (
-      select i.category_id from images i join categories c on c.id = i.category_id
-      where c.active and i.status = 'published'
-        and i.search @@ plainto_tsquery('spanish', vizora_unaccent(s.normalized))
-      group by i.category_id order by count(*) desc limit 1
-    ) as "categoryId"
-    from searches s
-    where s.normalized <> '' and s.created_at > now() - make_interval(days => ${RECENT_DAYS})
-    group by s.normalized
-    having max(s.results) < ${SEARCH_CREATE_THRESHOLD}
-    order by count(*) desc, s.normalized
+    with recent as (
+      select normalized, viewer_id, max(results) as results, count(*) as times
+      from searches
+      where normalized <> '' and viewer_id is not null and created_at > now() - make_interval(days => ${RECENT_DAYS})
+      group by normalized, viewer_id
+    ), scarce as (
+      select normalized from recent group by normalized having max(results) < ${SEARCH_CREATE_THRESHOLD}
+    ), matched as (
+      select s.normalized, (
+        select i.category_id from images i join categories c on c.id = i.category_id
+        where c.active and i.status = 'published'
+          and i.search @@ plainto_tsquery('spanish', vizora_unaccent(s.normalized))
+        group by i.category_id order by count(*) desc limit 1
+      ) as category_id, exists (
+        select 1 from images i where i.status = 'published'
+          and i.search @@ websearch_to_tsquery('spanish', replace(vizora_unaccent(s.normalized), ' ', ' or '))
+      ) as familiar
+      from scarce s
+    ), counted as (
+      select r.normalized, r.viewer_id, r.times, m.category_id, m.familiar,
+        count(*) over (partition by r.normalized) as people
+      from recent r join matched m using (normalized)
+    ), ranked as (
+      select *, row_number() over (partition by viewer_id order by people desc, times desc, normalized) as place
+      from counted where familiar or people > 1
+    )
+    select normalized as topic, min(category_id) as "categoryId"
+    from ranked where place <= ${PER_PERSON}
+    group by normalized
+    order by max(people) desc, sum(times) desc, normalized
     limit ${limit}`)
   return rows
 }
@@ -58,13 +83,21 @@ async function exhaustedCategories(db: Db, limit: number): Promise<string[]> {
 }
 
 /** 60 % de la demanda (búsquedas y temas agotados) y el resto repartido entre categorías. */
-export async function chooseTopics(db: Db, count: number): Promise<Topic[]> {
+export async function chooseTopics(
+  db: Db, count: number,
+  /** Categoría más parecida a un texto, para lo que no coincide con nada. */
+  guess?: (topic: string) => Promise<string | null>,
+): Promise<Topic[]> {
   const categories = await activeCategories(db)
   if (!categories.length || count <= 0) return []
   const wanted = Math.round(count * DEMAND_SHARE)
   const [searched, exhausted] = await Promise.all([scarceSearches(db, wanted), exhaustedCategories(db, wanted)])
+  const asked: Topic[] = []
+  for (const [i, { topic, categoryId }] of searched.entries()) {
+    asked.push({ topic, categoryId: categoryId ?? await guess?.(topic) ?? categories[i % categories.length]!.id })
+  }
   const demand: Topic[] = [
-    ...searched.map((s, i) => ({ topic: s.topic, categoryId: s.categoryId ?? categories[i % categories.length]!.id })),
+    ...asked,
     ...exhausted.map((categoryId) => ({ categoryId })),
   ]
   const fromDemand = Array.from({ length: PER_DEMAND }, () => demand).flat().slice(0, wanted)

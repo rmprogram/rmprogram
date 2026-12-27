@@ -7,22 +7,25 @@ import { getSettings } from './settings.ts'
 const SPEND_LOCK = 727_001
 
 export type SpendKind = 'image' | 'text' | 'embedding'
-export type SpendTotals = { todayUsd: number; monthUsd: number }
+/** `countedUsd` es lo que se compara con el límite: el mes, o todo lo gastado durante la prueba. */
+export type SpendTotals = { todayUsd: number; monthUsd: number; countedUsd: number }
 
 /** Gasto reservado y confirmado. Los días y meses se cuentan en UTC. */
 export async function getSpend(db: DbOrTx, now = new Date()): Promise<SpendTotals> {
   const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
   const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+  const { trial } = await getSettings(db)
   const [row] = await db.select({
     today: sql<string>`coalesce(sum(${spend.amountUsd}) filter (where ${gte(spend.createdAt, day)}), 0)`,
-    month: sql<string>`coalesce(sum(${spend.amountUsd}), 0)`,
-  }).from(spend).where(and(ne(spend.status, 'released'), gte(spend.createdAt, month)))
-  return { todayUsd: Number(row?.today ?? 0), monthUsd: Number(row?.month ?? 0) }
+    month: sql<string>`coalesce(sum(${spend.amountUsd}) filter (where ${gte(spend.createdAt, month)}), 0)`,
+    counted: sql<string>`coalesce(sum(${spend.amountUsd}), 0)`,
+  }).from(spend).where(and(ne(spend.status, 'released'), trial ? undefined : gte(spend.createdAt, month)))
+  return { todayUsd: Number(row!.today), monthUsd: Number(row!.month), countedUsd: Number(row!.counted) }
 }
 
 /**
  * Aparta saldo antes de llamar a la API. Devuelve null si no alcanza.
- * `ignoreDaily` es para cargas pedidas a mano; el límite del mes siempre rige.
+ * `ignoreDaily` es para cargas pedidas a mano; el límite del mes o de la prueba siempre rige.
  */
 export async function reserveSpend(
   db: Db,
@@ -33,7 +36,7 @@ export async function reserveSpend(
     const [limits, used] = [await getSettings(tx), await getSpend(tx)]
     // Margen para el redondeo de los decimales, muy por debajo de una imagen.
     const fits = (total: number, limit: number) => total + input.amountUsd <= limit + 1e-9
-    if (!fits(used.monthUsd, limits.monthlyLimitUsd)) return null
+    if (!fits(used.countedUsd, limits.monthlyLimitUsd)) return null
     if (!input.ignoreDaily && !fits(used.todayUsd, limits.dailyLimitUsd)) return null
     const [row] = await tx.insert(spend)
       .values({ kind: input.kind, amountUsd: input.amountUsd, jobId: input.jobId })

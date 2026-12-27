@@ -2,10 +2,16 @@ import { eq } from 'drizzle-orm'
 import type { DbOrTx } from './client.ts'
 import { settings } from './schema.ts'
 
-export type Settings = { monthlyLimitUsd: number; dailyLimitUsd: number; botPaused: boolean }
+export type Settings = {
+  monthlyLimitUsd: number
+  dailyLimitUsd: number
+  botPaused: boolean
+  /** Durante la prueba el límite es el total gastado y no se renueva con el mes. */
+  trial: boolean
+}
 
-/** Arranque de prueba: 5 USD al mes. El dueño lo sube a 20 desde el panel. */
-export const DEFAULT_SETTINGS: Settings = { monthlyLimitUsd: 5, dailyLimitUsd: 0.65, botPaused: false }
+/** Arranque de prueba: 5 USD en total. Termina cuando el dueño sube el límite desde el panel. */
+export const DEFAULT_SETTINGS: Settings = { monthlyLimitUsd: 5, dailyLimitUsd: 0.65, botPaused: false, trial: true }
 
 const KEY = 'bot'
 

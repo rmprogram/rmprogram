@@ -162,6 +162,8 @@ export const generationJobs = table('generation_jobs', {
   query: text('query'),
   requestedBy: text('requested_by').references(() => user.id, { onDelete: 'set null' }),
   batchId: text('batch_id'),
+  /** Cuándo se empezó a enviar un lote del que aún no hay respuesta. */
+  sendingAt: at('sending_at'),
   requested: integer('requested').notNull().default(0),
   error: text('error'),
   createdAt: createdAt(),

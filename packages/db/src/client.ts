@@ -8,9 +8,19 @@ export type DbOrTx = Db | Parameters<Parameters<Db['transaction']>[0]>[0]
 
 const LOCAL = new Set(['', 'localhost', '127.0.0.1', '[::1]'])
 
+/** El error original lleva la dirección entera, con la contraseña: no se deja pasar. */
+function parseUrl(url: string): URL {
+  try {
+    const parsed = new URL(url)
+    // Un signo suelto en la contraseña corta la dirección antes de la arroba.
+    if (parsed.username || !url.includes('@')) return parsed
+  } catch { /* Se explica abajo. */ }
+  throw new Error('DATABASE_URL no se entiende. Si la contraseña lleva signos como # / ? : @, tienen que ir codificados (# es %23, / es %2F, ? es %3F).')
+}
+
 /** Fuera de esta máquina siempre va cifrado y con certificado comprobado, salvo `sslmode=disable`. */
 export function connectionOptions(url: string, ca = ''): { connectionString: string; ssl: false | { ca?: string } } {
-  const parsed = new URL(url)
+  const parsed = parseUrl(url)
   if (parsed.port === '6543') {
     throw new Error('DATABASE_URL usa el puerto 6543 de Supabase (Transaction pooler), que no sirve para el bot. Copia la de "Session pooler", con puerto 5432.')
   }
