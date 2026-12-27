@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "app:sync": "vite build && cap sync android",
+    "app:marca": "node scripts/brand-assets.mjs",
     "typecheck": "tsc -p ."
   },
   "dependencies": {

@@ -16,6 +16,7 @@
     "test": "vitest run",
     "typecheck": "pnpm -r --parallel typecheck",
     "build": "pnpm --filter @vizora/web build",
+    "app:marca": "pnpm --filter @vizora/web app:marca",
     "e2e": "playwright test"
   },
   "devDependencies": {
