@@ -157,7 +157,16 @@ Límites: se empieza con una prueba de 5 USD en total. De ahí, hasta 2 USD son 
 
 Para que nadie acapare el gasto, los pedidos del buscador tienen tope por cuenta (3 al día) y por conexión (6 al día). El segundo hace falta mientras no se confirme el correo al registrarse.
 
-La primera tarea con la API real será una prueba con un tope de 2 USD para comparar modelos, calidades y tamaños (incluido uno mayor a 1024 × 1536) y elegir con precios reales.
+Comparación con la API real, el 27 de diciembre de 2026 (8 imágenes, unos 0,30 USD en total). `flare` y `sunburst` costaron casi lo mismo y `flare` fue más rápido.
+
+| Calidad y tamaño | Al momento | En lote (la mitad) |
+|---|---|---|
+| Baja, 1024 × 1536 | 0,0205 USD | 0,010 USD |
+| Media, 1024 × 1536 | 0,0345 USD | 0,017 USD |
+| Alta, 1024 × 1536 | 0,0412 USD | 0,021 USD |
+| Media, 1536 × 2304 | 0,0533 USD | 0,027 USD |
+
+Estos precios reemplazan los de la tabla de arriba, que venían de un ejemplo. Falta que el dueño elija la calidad.
 
 Otros costos: dominio, correo para recuperar contraseñas y alojamiento, que al inicio pueden ir en planes gratuitos o baratos. Google Play cobra una inscripción única (25 USD según una fuente no oficial). Apple cobra una cuota anual que falta confirmar.
 

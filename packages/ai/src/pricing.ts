@@ -12,7 +12,7 @@ export const BATCH_FACTOR = 0.5
 const EMBEDDING_PRICES: Record<string, number> = { 'text-embedding-3-small': 0.02 }
 
 /** Tokens de salida que se apartan por imagen de 1024 x 1536. Holgados a propósito. */
-const RESERVE_TOKENS: Record<string, number> = { low: 600, medium: 2000, high: 7000, xhigh: 14_000, max: 28_000 }
+const RESERVE_TOKENS: Record<string, number> = { low: 1000, medium: 2000, high: 7000, xhigh: 14_000, max: 28_000 }
 const BASE_PIXELS = 1024 * 1536
 /** Máximo de entrada de una imagen: el texto se recorta a `MAX_PROMPT_CHARS`. */
 export const RESERVE_INPUT_TOKENS = 1000
