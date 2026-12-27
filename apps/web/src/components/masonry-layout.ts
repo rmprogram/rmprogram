@@ -1,7 +1,7 @@
 export type Size = { width: number; height: number }
 export type Tile = Size & { x: number; y: number }
 
-const MIN_COLUMN = 236
+const MIN_COLUMN = 220
 
 /** 2 columnas en celular, 3 en tableta y de 4 a 7 en computadora. */
 export function columnsFor(width: number): number {
@@ -16,7 +16,7 @@ export function columnsFor(width: number): number {
  */
 export function layoutMasonry(
   items: readonly Size[],
-  { width, columns, gap }: { width: number; columns: number; gap: number },
+  { width, columns, gap, footer = 0 }: { width: number; columns: number; gap: number; /** Alto del texto bajo cada imagen. */ footer?: number },
 ): { tiles: Tile[]; height: number } {
   const column = (width - gap * (columns - 1)) / columns
   const heights = new Array<number>(columns).fill(0)
@@ -26,7 +26,7 @@ export function layoutMasonry(
     const ratio = item.width > 0 && item.height > 0 ? item.height / item.width : 1
     const height = Math.round(column * ratio)
     const tile = { x: shortest * (column + gap), y: heights[shortest]!, width: column, height }
-    heights[shortest]! += height + gap
+    heights[shortest]! += height + footer + gap
     return tile
   })
   return { tiles, height: tiles.length ? Math.max(...heights) - gap : 0 }

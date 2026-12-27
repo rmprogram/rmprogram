@@ -1,13 +1,13 @@
 import type { AdminJob, JobKind, JobStatus } from '@vizora/shared'
-import { Ban, Check, CircleStop, Clock, Hourglass, LoaderCircle, X, type LucideIcon } from 'lucide-react'
+import { Ban, Check, CircleStop, Clock, Hourglass, Spinner, X, type Icon } from '../../components/icons.ts'
 import { usd, when } from './format.ts'
 
 const KINDS: Record<JobKind, string> = {
   daily: 'Creación diaria', search: 'Pedido del buscador', load: 'Carga a mano', compare: 'Comparación de modelos',
 }
-const STATUSES: Record<JobStatus, [string, LucideIcon]> = {
+const STATUSES: Record<JobStatus, [string, Icon]> = {
   pending: ['En cola', Clock],
-  running: ['Creando', LoaderCircle],
+  running: ['Creando', Spinner],
   waiting_batch: ['Esperando a OpenAI', Hourglass],
   done: ['Listo', Check],
   failed: ['Falló', X],

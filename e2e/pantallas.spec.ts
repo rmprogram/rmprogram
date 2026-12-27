@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import {
-  abrir, CLAVE, conCuenta, conImagenes, correoNuevo, escuchar, idsVisibles, sinDesborde, tarjetas, temaNuevo } from './apoyo/acciones.ts'
+  abrir, buscador, CLAVE, conCuenta, conImagenes, correoNuevo, escuchar, guardar, idsVisibles, opciones, sinDesborde, tarjetas, temaNuevo, verGuardada } from './apoyo/acciones.ts'
 import { REAL } from './apoyo/simulador.ts'
 
 const esCelular = (nombre: string) => nombre === 'celular'
@@ -168,11 +168,22 @@ test.describe('inicio', () => {
   })
 })
 
+test('la navegación marca dónde estás', async ({ page }) => {
+  await abrir(page)
+  const barra = page.getByRole('navigation', { name: 'Principal' }).filter({ visible: true })
+  await expect(barra.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
+  await barra.getByRole('link', { name: /^(Buscar|Categorías)$/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Categorías' })).toBeVisible()
+  await barra.getByRole('link', { name: 'Favoritos' }).click()
+  await expect(barra.getByRole('link', { name: 'Favoritos' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { level: 1, name: 'Favoritos' })).toBeVisible()
+})
+
 test.describe('buscar', () => {
   test('sugiere mientras escribes y muestra resultados', async ({ page }) => {
     await abrir(page)
     await conImagenes(page)
-    const campo = page.getByRole('combobox', { name: 'Buscar imágenes' }).filter({ visible: true })
+    const campo = await buscador(page)
     await campo.pressSequentially('coci', { delay: 40 })
     const sugerencias = page.getByRole('listbox', { name: 'Sugerencias' }).filter({ visible: true }).getByRole('option')
     await expect(sugerencias.first()).toBeVisible()
@@ -244,6 +255,19 @@ test.describe('imagen', () => {
     await sinDesborde(page)
   })
 
+  test('las opciones de una tarjeta descargan, comparten y reportan sin abrir la imagen', async ({ page }) => {
+    await abrir(page)
+    await conImagenes(page)
+    const primera = tarjetas(page).first()
+    const ventana = await opciones(page, primera)
+    await expect(ventana.getByRole('button', { name: 'Compartir' })).toBeVisible()
+    const [archivo] = await Promise.all([page.waitForEvent('download'), ventana.getByRole('link', { name: 'Descargar' }).click()])
+    expect(archivo.suggestedFilename()).toMatch(/\.(png|jpg|webp)$/)
+    await ventana.getByRole('button', { name: 'Reportar imagen' }).click()
+    await expect(page.getByRole('dialog', { name: '¿Qué pasa con esta imagen?' })).toBeVisible()
+    await expect(page).toHaveURL('/')
+  })
+
   test('se puede reportar', async ({ page }) => {
     const reportes = escuchar(page, 'POST', /\/report$/)
     await abrir(page)
@@ -266,15 +290,14 @@ test.describe('imagen', () => {
 })
 
 test.describe('cuenta y favoritos', () => {
-  test('guardar sin cuenta abre el registro y al terminar queda guardada', async ({ page }) => {
+  test('guardar sin cuenta abre el registro y al terminar queda guardada', async ({ page, isMobile }) => {
     test.setTimeout(120_000)
     const guardados = escuchar(page, 'PUT', /\/favorites\//)
     await abrir(page)
     await conImagenes(page, 20)
     const ids = await idsVisibles(page)
     const primera = page.locator(`main [data-image="${ids[0]}"]`)
-    await primera.hover()
-    await primera.getByRole('button', { name: /^Guardar/ }).click()
+    await guardar(page, primera, isMobile)
 
     const ventana = page.getByRole('dialog', { name: 'Crea tu cuenta para guardarla' })
     await ventana.getByLabel('Correo').fill('mal')
@@ -293,15 +316,18 @@ test.describe('cuenta y favoritos', () => {
 
     // Sigue en el mismo sitio, con la imagen ya guardada.
     await expect(page.getByText('Guardada en Favoritos')).toBeVisible()
-    await expect(primera.getByRole('button', { name: /^Guardar/ })).toHaveAttribute('aria-pressed', 'true')
+    await verGuardada(page, primera, isMobile)
     expect((await idsVisibles(page)).slice(0, 5)).toEqual(ids.slice(0, 5))
     expect(guardados.cuerpos).toHaveLength(1)
 
-    // Un doble toque en otra guarda una sola vez.
     const segunda = page.locator(`main [data-image="${ids[1]}"]`)
-    await segunda.hover()
-    await segunda.getByRole('button', { name: /^Guardar/ }).dblclick()
-    await expect(segunda.getByRole('button', { name: /^Guardar/ })).toHaveAttribute('aria-pressed', 'true')
+    if (isMobile) await guardar(page, segunda, isMobile)
+    else {
+      // Un doble toque guarda una sola vez.
+      await segunda.hover()
+      await segunda.getByRole('button', { name: /^Guardar/ }).dblclick()
+    }
+    await verGuardada(page, segunda, isMobile)
     await expect.poll(() => guardados.cuerpos.length).toBe(2)
 
     await page.getByRole('link', { name: 'Favoritos' }).filter({ visible: true }).click()
@@ -319,23 +345,53 @@ test.describe('cuenta y favoritos', () => {
     await expect.poll(() => idsVisibles(page)).toEqual([ids[0]])
   })
 
-  test('guardar sin conexión devuelve el botón a la verdad', async ({ page }) => {
+  test('lo guardado se reparte en tableros y se puede buscar', async ({ page }) => {
+    test.setTimeout(120_000)
+    await conCuenta(page)
+    await abrir(page)
+    const de = async (categoria: string, limit: number) => {
+      const { items } = await (await page.request.post('/api/feed', { data: { category: categoria, limit } })).json() as { items: { id: string }[] }
+      for (const { id } of items) expect((await page.request.put(`/api/favorites/${id}`)).ok()).toBe(true)
+      return items.map(({ id }) => id)
+    }
+    const unas = await de('unas', 4)
+    await de('moda', 1)
+
+    await page.getByRole('link', { name: 'Favoritos' }).filter({ visible: true }).click()
+    await expect.poll(() => tarjetas(page).count()).toBe(5)
+    await page.getByRole('link', { name: 'Tableros' }).click()
+    const tableros = page.getByRole('list', { name: 'Tableros' }).getByRole('link')
+    await expect(tableros).toHaveCount(2)
+    await expect(tableros.nth(0)).toContainText('Moda')
+    await expect(tableros.nth(1)).toContainText('4 imágenes')
+    await expect(tableros.nth(1).locator('img')).toHaveCount(3)
+    await sinDesborde(page)
+
+    await tableros.nth(1).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Uñas' })).toBeVisible()
+    await expect.poll(async () => (await idsVisibles(page)).sort()).toEqual([...unas].sort())
+    await page.getByRole('link', { name: 'Volver a Tableros' }).click()
+    await page.getByRole('textbox', { name: 'Buscar en tus favoritos' }).fill('unas')
+    await expect.poll(() => tarjetas(page).count()).toBe(4)
+    await page.getByRole('textbox', { name: 'Buscar en tus favoritos' }).fill('zzzz')
+    await expect(page.getByRole('heading', { name: 'No guardaste nada parecido' })).toBeVisible()
+  })
+
+  test('guardar sin conexión devuelve el botón a la verdad', async ({ page, isMobile }) => {
     test.setTimeout(120_000)
     await conCuenta(page)
     await abrir(page)
     await conImagenes(page)
     const primera = tarjetas(page).first()
-    const boton = primera.getByRole('button', { name: /^Guardar/ })
     await page.route('**/api/favorites/*', (route) => route.abort('internetdisconnected'))
-    await primera.hover()
-    await boton.click()
+    await guardar(page, primera, isMobile)
     await expect(page.getByText(/^No hay conexión/)).toBeVisible()
-    await expect(boton).toHaveAttribute('aria-pressed', 'false')
+    if (!isMobile) await verGuardada(page, primera, isMobile, false)
 
     await page.unroute('**/api/favorites/*')
     await page.getByRole('button', { name: 'Reintentar' }).click()
-    await expect(boton).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByText('Guardada en Favoritos')).toBeVisible()
+    await verGuardada(page, primera, isMobile)
   })
 
   test('cambiar temas, cerrar sesión y borrar la cuenta', async ({ page }) => {
@@ -436,7 +492,7 @@ test.describe('cuando algo falla', () => {
     const primera = tarjetas(page).first()
     await expect(primera.locator('img')).toHaveCSS('opacity', '0')
     expect(await primera.evaluate((li) => li.getBoundingClientRect().height)).toBeGreaterThan(80)
-    expect(await primera.evaluate((li) => getComputedStyle(li).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
+    expect(await primera.getByRole('link').evaluate((a) => getComputedStyle(a).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
   })
 
   test('una dirección que no existe tiene salida', async ({ page }) => {

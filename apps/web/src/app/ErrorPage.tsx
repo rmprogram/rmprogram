@@ -1,4 +1,4 @@
-import { RefreshCw } from 'lucide-react'
+import { Refresh } from '../components/icons.ts'
 import { useEffect } from 'react'
 import { useRouteError } from 'react-router'
 import { Button } from '../components/Button.tsx'
@@ -17,7 +17,7 @@ export function ErrorPage() {
         {offline ? 'Revisa tu internet e inténtalo otra vez.' : 'Vuelve a cargar la página para continuar.'}
       </p>
       <Button variant="ink" className="mt-6" onClick={() => window.location.reload()}>
-        <RefreshCw aria-hidden className="size-4.5" />Reintentar
+        <Refresh aria-hidden className="size-4.5" />Reintentar
       </Button>
     </main>
   )

@@ -1,9 +1,11 @@
 import type {
-  CategoryItem, Creation, EventInput, Favorites, Feed, FeedInput, ImageDetail, Me, Page, ReportReason, SearchResult,
+  Board, CategoryItem, Creation, EventInput, Favorites, Feed, FeedInput, ImageDetail, Me, Page, ReportReason, SearchResult,
 } from '@vizora/shared'
 import { request, restart, start } from './http.ts'
 
 type Abort = { signal?: AbortSignal }
+/** Un tema o un texto. Sin nada, todo lo guardado. */
+export type FavoritesFilter = { categoria?: string; q?: string }
 
 const id = encodeURIComponent
 const query = (values: Record<string, string | number | null | undefined>) => {
@@ -37,8 +39,9 @@ export const api = {
   create: (text: string) => request<Pick<Creation, 'id' | 'status'>>('POST', '/creations', { json: { query: text } }),
   creation: (creationId: string, { signal }: Abort = {}) =>
     request<Creation>('GET', `/creations/${id(creationId)}`, { signal }),
-  favorites: (cursor: string | null, { signal }: Abort = {}) =>
-    request<Favorites>('GET', `/favorites${query({ cursor })}`, { signal }),
+  favorites: (filter: FavoritesFilter & { cursor: string | null }, { signal }: Abort = {}) =>
+    request<Favorites>('GET', `/favorites${query(filter)}`, { signal }),
+  boards: ({ signal }: Abort = {}) => request<{ items: Board[] }>('GET', '/favorites/boards', { signal }),
   setFavorite: (imageId: string, saved: boolean) =>
     request<{ saved: boolean }>(saved ? 'PUT' : 'DELETE', `/favorites/${id(imageId)}`),
 }

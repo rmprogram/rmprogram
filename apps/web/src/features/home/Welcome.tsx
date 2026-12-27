@@ -39,7 +39,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
     >
       <div className="mx-auto flex min-h-full max-w-4xl flex-col px-4 md:px-8">
         <header className="flex items-center justify-between pt-[max(1rem,env(safe-area-inset-top))] md:pt-8">
-          <Logo withName />
+          <Logo />
           <Button variant="ghost" onClick={onDone} className="-mr-3">Saltar</Button>
         </header>
         <div className="pt-7 pb-6 md:pt-12 md:pb-8">

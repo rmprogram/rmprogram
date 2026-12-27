@@ -1,5 +1,5 @@
 import { brand, type ImageCard, type ImageDetail } from '@vizora/shared'
-import { ArrowLeft, ImageOff } from 'lucide-react'
+import { ArrowLeft, ImageOff } from '../../components/icons.ts'
 import { useState, type CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Button, buttonClass } from '../../components/Button.tsx'
@@ -34,7 +34,7 @@ function OpenImage({ id }: { id: string }) {
 
   if (query.isError && !query.data) {
     return (
-      <div className="px-2 md:px-6">
+      <div className="px-2 md:px-4">
         <div className="pt-2"><BackButton /></div>
         <h1 tabIndex={-1} className="sr-only">Imagen no disponible</h1>
         {gone
@@ -50,10 +50,10 @@ function OpenImage({ id }: { id: string }) {
 
   return (
     <>
-      <article className="mx-auto sm:max-w-xl lg:relative lg:max-w-6xl lg:px-20 lg:pt-3">
-        <div className="sticky top-[env(safe-area-inset-top)] z-20 flex h-14 items-center justify-between bg-fondo px-1 md:top-[76px] lg:absolute lg:top-3 lg:left-4 lg:h-auto lg:px-0">
-          <BackButton />
-          <span className="lg:hidden">{image && <ImageMenu image={image} />}</span>
+      <article className="mx-auto pt-[max(0.5rem,env(safe-area-inset-top))] sm:max-w-xl lg:relative lg:max-w-6xl lg:px-20 lg:pt-3">
+        {/* En el celular flota sobre la imagen, sin quitarle espacio. */}
+        <div className="sticky top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 h-0 px-4 md:top-[88px] lg:absolute lg:top-3 lg:left-4 lg:px-0">
+          <BackButton className="mt-2 rounded-full bg-fondo/90 shadow-md lg:mt-0 lg:bg-transparent lg:shadow-none" />
         </div>
         <div className="lg:flex lg:min-h-112 lg:rounded-[1.75rem] lg:border lg:border-linea lg:p-4">
           <Picture image={image} />
@@ -65,13 +65,13 @@ function OpenImage({ id }: { id: string }) {
   )
 }
 
-function BackButton() {
+function BackButton({ className }: { className?: string }) {
   const navigate = useNavigate()
   const { key } = useLocation()
   // Quien llega por un enlace compartido no tiene página anterior aquí.
   const back = () => void (key === 'default' ? navigate('/', { replace: true }) : navigate(-1))
   return (
-    <Button variant="ghost" size="icon" aria-label="Volver" onClick={back}>
+    <Button variant="ghost" size="icon" aria-label="Volver" title="Volver" onClick={back} className={className}>
       <ArrowLeft aria-hidden className="size-6" />
     </Button>
   )
@@ -106,20 +106,18 @@ function Picture({ image }: { image?: ImageCard }) {
 
 function Info({ image, detail }: { image?: ImageCard; detail?: ImageDetail }) {
   return (
-    <div className="min-w-0 px-3 pt-4 lg:max-w-xl lg:flex-1 lg:px-5 lg:pt-3 xl:px-7 lg:pb-2">
-      <div className="flex items-start justify-between gap-3">
-        <h1 tabIndex={-1} className="min-w-0 flex-1 text-2xl leading-tight font-bold wrap-anywhere lg:text-[2.125rem]">
-          {image?.title ?? <span className="pulso block h-8 w-3/4 rounded-lg bg-superficie"><span className="sr-only">Cargando imagen</span></span>}
-        </h1>
-        <span className="-mr-2 hidden lg:block">{image && <ImageMenu image={image} />}</span>
-      </div>
-      <div className="flex flex-wrap gap-2 pt-4 lg:pt-6">
-        {image && <SaveButton card={image} className="flex-1" />}
+    <div className="min-w-0 px-3 pt-3 lg:max-w-xl lg:flex-1 lg:px-5 lg:pt-1 xl:px-7 lg:pb-2">
+      <div className="flex flex-wrap items-center gap-1">
         {detail
           ? <ShareActions image={detail} />
-          : <span aria-hidden className="pulso h-12 flex-[1.4] rounded-xl bg-superficie" />}
+          : <span aria-hidden className="pulso h-12 w-44 rounded-2xl bg-superficie" />}
+        {image && <ImageMenu image={image} />}
+        {image && <SaveButton card={image} className="ml-auto" />}
       </div>
-      {detail?.description && <p className="mt-5 text-suave lg:mt-6">{detail.description}</p>}
+      <h1 tabIndex={-1} className="mt-4 text-2xl leading-tight font-bold wrap-anywhere lg:mt-7 lg:text-[2.125rem]">
+        {image?.title ?? <span className="pulso block h-8 w-3/4 rounded-lg bg-superficie"><span className="sr-only">Cargando imagen</span></span>}
+      </h1>
+      {detail?.description && <p className="mt-3 text-suave lg:mt-4">{detail.description}</p>}
       {detail && (
         <ul aria-label="Temas" className="mt-4 flex flex-wrap gap-x-1 gap-y-1 lg:mt-5">
           <li>

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { brand, type Me, type SessionUser } from '@vizora/shared'
-import { ChevronRight, LogOut } from 'lucide-react'
+import { ChevronRight, LogOut } from '../../components/icons.ts'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Button, buttonClass } from '../../components/Button.tsx'
@@ -52,7 +52,7 @@ function Row({ to, children }: { to: string; children: ReactNode }) {
 function Profile({ user }: { user: SessionUser }) {
   return (
     <div className="flex items-center gap-4 rounded-2xl bg-superficie p-4 md:p-5">
-      <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-acento text-2xl font-bold text-sobre-acento uppercase">
+      <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-acento-suave text-2xl font-bold uppercase">
         {user.name.charAt(0)}
       </span>
       <div className="min-w-0">
@@ -65,7 +65,7 @@ function Profile({ user }: { user: SessionUser }) {
 
 function Invite() {
   return (
-    <div className="rounded-2xl bg-acento-suave p-5 md:p-6">
+    <div className="rounded-3xl bg-superficie p-5 md:p-6">
       <h2 className="text-xl font-bold">Guarda lo que te guste</h2>
       <p className="mt-1 text-texto/85">Con una cuenta tienes tus favoritos y tus gustos en la web y en la app.</p>
       <div className="mt-4 flex flex-wrap gap-2">

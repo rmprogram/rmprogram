@@ -7,6 +7,10 @@ import { rememberOpened } from '../lib/use-page.ts'
 import { cx } from './cx.ts'
 import type { Tile } from './masonry-layout.ts'
 import { TileSaveButton } from './SaveButton.tsx'
+import { TileMenu } from './TileMenu.tsx'
+
+/** Alto de la línea con el título y los tres puntos, bajo cada imagen. */
+export const TILE_FOOTER = 32
 
 type ImageTileProps = {
   card: ImageCard
@@ -29,14 +33,15 @@ export const ImageTile = memo(function ImageTile({ card, place, priority = false
     <li
       ref={ref}
       data-image={card.id}
-      className="group absolute top-0 left-0 overflow-hidden rounded-2xl [content-visibility:auto]"
-      style={{ width: place.width, height: place.height, transform: `translate(${place.x}px, ${place.y}px)`, backgroundColor: card.color }}
+      className="group absolute top-0 left-0 [content-visibility:auto]"
+      style={{ width: place.width, height: place.height + TILE_FOOTER, transform: `translate(${place.x}px, ${place.y}px)` }}
     >
       <Link
         to={`/i/${card.id}`}
         state={{ card }}
         onClick={() => rememberOpened(key, card.id)}
-        className="foco-interior relative block size-full rounded-2xl"
+        className="foco-interior relative block w-full overflow-hidden rounded-2xl"
+        style={{ height: place.height, backgroundColor: card.color }}
       >
         <img
           src={mediaUrl(card.src.w640)}
@@ -57,13 +62,15 @@ export const ImageTile = memo(function ImageTile({ card, place, priority = false
         />
         <span
           aria-hidden
-          className="absolute inset-x-0 bottom-0 hidden bg-linear-to-t from-black/80 via-black/50 to-transparent px-4 pt-16 pr-16 pb-4
-            text-[15px] leading-snug font-semibold text-papel opacity-0 transition-opacity duration-150 group-hover:opacity-100 md:block"
-        >
-          {card.title}
-        </span>
+          className="absolute inset-0 hidden bg-black/20 opacity-0 transition-opacity duration-150 group-hover:opacity-100 [@media(hover:hover)]:block"
+        />
       </Link>
       <TileSaveButton card={card} />
+      <div className="flex h-8 items-center pl-1.5">
+        {/* El enlace ya dice qué hay en la imagen: aquí el título es para quien la ve. */}
+        <span aria-hidden className="min-w-0 flex-1 truncate text-[13px] font-medium md:text-sm">{card.title}</span>
+        <TileMenu card={card} />
+      </div>
     </li>
   )
 })

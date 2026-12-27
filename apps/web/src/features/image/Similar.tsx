@@ -10,7 +10,7 @@ export function Similar({ id }: { id: string }) {
   if (items && !items.length) return null
   const ready = query.hasNextPage && !query.isFetching && !query.isFetchNextPageError
   return (
-    <section aria-labelledby="parecidas" className="px-2 pt-8 md:px-6 md:pt-12">
+    <section aria-labelledby="parecidas" className="px-2 pt-8 md:px-4 md:pt-12">
       <h2 id="parecidas" className="mb-3 px-1 text-xl font-bold md:mb-5 md:px-0 md:text-2xl">Parecidas</h2>
       {items
         ? <Masonry items={items} label="Parecidas" priority={false} onEndReached={ready ? () => void query.fetchNextPage() : undefined} />

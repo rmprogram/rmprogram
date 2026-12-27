@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import type { AdminSummary, BotStop } from '@vizora/shared'
-import { CirclePause, CircleStop, Pause, Play } from 'lucide-react'
+import { CirclePause, CircleStop, Pause, Play } from '../../components/icons.ts'
 import { useState } from 'react'
 import { Button } from '../../components/Button.tsx'
 import { toast, toastError } from '../../components/toast-store.ts'

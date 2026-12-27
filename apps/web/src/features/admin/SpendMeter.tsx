@@ -1,5 +1,5 @@
 import type { SpendSplit } from '@vizora/shared'
-import { TriangleAlert } from 'lucide-react'
+import { Warning } from '../../components/icons.ts'
 import { usd } from './format.ts'
 
 /** Rayas: lo apartado se distingue de lo confirmado sin depender del color. */
@@ -44,7 +44,7 @@ export function SpendMeter({ label, spend, limit }: { label: string; spend: Spen
       </dl>
       {full && (
         <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-peligro">
-          <TriangleAlert aria-hidden className="size-4" />Límite alcanzado
+          <Warning aria-hidden className="size-4" />Límite alcanzado
         </p>
       )}
     </section>

@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query'
 import type { AdminCategory, AdminImage } from '@vizora/shared'
-import { ImageOff } from 'lucide-react'
+import { ImageOff } from '../../components/icons.ts'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../../components/Button.tsx'

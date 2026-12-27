@@ -1,19 +1,19 @@
-import { LoaderCircle } from 'lucide-react'
+import { Spinner } from './icons.ts'
 import type { ComponentProps } from 'react'
 import { cx } from './cx.ts'
 
 export type ButtonVariant = 'primary' | 'ink' | 'soft' | 'ghost' | 'danger'
 export type ButtonSize = 'md' | 'lg' | 'icon'
 
-const base = 'inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap '
+const base = 'inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-2xl font-semibold whitespace-nowrap '
   + 'transition-[background-color,color,transform] duration-150 active:scale-[0.98] '
   + 'disabled:active:scale-100 aria-disabled:active:scale-100'
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-acento text-sobre-acento hover:bg-[color-mix(in_oklab,var(--acento)_88%,var(--texto))]',
   ink: 'bg-texto text-fondo hover:bg-[color-mix(in_oklab,var(--texto)_86%,var(--fondo))]',
-  soft: 'bg-superficie text-texto hover:bg-superficie-2',
-  ghost: 'text-texto hover:bg-superficie',
+  soft: 'bg-superficie-2 text-texto hover:bg-superficie-3',
+  ghost: 'text-texto hover:bg-superficie-2',
   danger: 'bg-peligro text-sobre-peligro hover:bg-[color-mix(in_oklab,var(--peligro)_88%,var(--texto))]',
 }
 const sizes: Record<ButtonSize, string> = {
@@ -45,7 +45,7 @@ export function Button({ variant, size, busy, className, children, disabled, onC
       onClick={busy ? (event) => event.preventDefault() : onClick}
       {...rest}
     >
-      {busy && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
+      {busy && <Spinner aria-hidden className="size-5 animate-spin" />}
       {!(busy && size === 'icon') && children}
     </button>
   )

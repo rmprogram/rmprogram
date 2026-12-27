@@ -77,11 +77,17 @@ Imagen abierta:
 | Inicio | Ver imágenes propias de tus gustos. Deslizar hacia abajo desde arriba, o recargar, trae otras. |
 | Buscar | Escribir o tocar una categoría. Mientras escribes salen sugerencias. |
 | Imagen | Guardar, descargar, compartir, reportar y ver parecidas. |
-| Favoritos | Todas las imágenes guardadas, de la más reciente a la más antigua. |
+| Favoritos | Dos pestañas: Imágenes, de la más reciente a la más antigua, y Tableros, que junta solo lo guardado por tema. Tiene buscador propio. |
 | Cuenta | Cambiar temas, cerrar sesión, borrar la cuenta. |
 | Panel del dueño | Gasto del día y del mes, últimas imágenes, reportes, ocultar imágenes, activar o apagar categorías, pausar el bot. |
 
-El aspecto será el de una galería limpia: fondo blanco (y modo oscuro), tarjetas redondeadas y la imagen como protagonista. El color principal sale del logo y no será el rojo de Pinterest.
+El aspecto sigue las capturas que mandó el dueño el 27 de diciembre de 2026: blanco, negro y gris, con la imagen como protagonista, y modo oscuro.
+
+- El azul del logo (`#0059E3`) se usa poco: el logo, Guardar y el botón principal de cada pantalla.
+- Computadora: barra angosta a la izquierda con el logo y los íconos, buscador a todo lo ancho y pestañas de texto con línea negra.
+- Celular: el logo junto a las pestañas, barra de abajo con íconos y buscador en su propia pantalla.
+- Debajo de cada imagen van su título y tres puntos para guardar, descargar, compartir o reportar. Con ratón, Guardar aparece sobre la imagen.
+- Los íconos son de línea gruesa y se rellenan al estar activos. Salen de Phosphor (licencia MIT), no de Pinterest, y se cambian en `apps/web/src/components/icons.ts`.
 
 ## 3. Cuentas y favoritos
 

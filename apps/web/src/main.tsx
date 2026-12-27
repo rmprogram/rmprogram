@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
+import { IconContext } from '@phosphor-icons/react'
 import { router } from './app/routes.tsx'
 import { isApp } from './lib/platform.ts'
 import { queryClient } from './lib/query.ts'
@@ -12,6 +13,8 @@ if (isApp) void import('./features/share/native-app.ts').then(({ startApp }) => 
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
-    <RouterProvider router={router} />
+    <IconContext value={{ weight: 'bold' }}>
+      <RouterProvider router={router} />
+    </IconContext>
   </QueryClientProvider>,
 )

@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { AdminReport, ReportReason } from '@vizora/shared'
-import { ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from '../../components/icons.ts'
 import { Button } from '../../components/Button.tsx'
 import { ErrorNotice, Notice } from '../../components/ListState.tsx'
 import { MoreStatus } from '../../components/MoreStatus.tsx'

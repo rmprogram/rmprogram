@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { abrir, CLAVE, conImagenes, correoNuevo, idsVisibles, sinDesborde, tarjetas, temaNuevo } from './apoyo/acciones.ts'
+import { abrir, buscador, CLAVE, conImagenes, correoNuevo, idsVisibles, sinDesborde, tarjetas, temaNuevo } from './apoyo/acciones.ts'
 import { webAparte, type Aparte } from './apoyo/aparte.ts'
 import { REAL } from './apoyo/simulador.ts'
 
@@ -58,7 +58,7 @@ test('de la bienvenida a los favoritos', async ({ page, context, browser }) => {
   let id = ''
   let titulo = ''
   await test.step('buscar y abrir', async () => {
-    const campo = page.getByRole('combobox', { name: 'Buscar imágenes' }).filter({ visible: true })
+    const campo = await buscador(page)
     await campo.fill('uñas')
     await campo.press('Enter')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('uñas')

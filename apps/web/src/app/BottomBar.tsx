@@ -25,9 +25,7 @@ export function BottomBar() {
             >
               {({ isActive }) => (
                 <>
-                  <span className={cx('grid h-8 w-14 place-items-center rounded-full transition-colors duration-150', isActive && 'bg-acento-suave text-acento')}>
-                    <Icon aria-hidden className="size-6" strokeWidth={isActive ? 2.4 : 2} />
-                  </span>
+                  <Icon aria-hidden className="size-6.5" weight={isActive ? 'fill' : 'bold'} />
                   {label}
                 </>
               )}

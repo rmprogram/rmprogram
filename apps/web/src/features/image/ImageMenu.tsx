@@ -1,5 +1,5 @@
 import type { ImageCard } from '@vizora/shared'
-import { Ellipsis, Flag } from 'lucide-react'
+import { Dots, Flag } from '../../components/icons.ts'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Button } from '../../components/Button.tsx'
 
@@ -43,7 +43,7 @@ export function ImageMenu({ image }: { image: Pick<ImageCard, 'id' | 'title'> })
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <Ellipsis aria-hidden className="size-6" />
+        <Dots aria-hidden className="size-6" />
       </Button>
       {open && (
         <div role="menu" aria-label="Más opciones" className="subir absolute top-full right-0 z-30 mt-1 w-56 rounded-2xl border border-linea bg-elevado p-1.5 shadow-lg">

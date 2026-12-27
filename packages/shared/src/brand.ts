@@ -6,11 +6,13 @@ export const brand = {
   appId: 'app.vizora.mobile',
   aiNotice: 'Imágenes creadas con IA',
   colors: {
-    accent: '#0F7A5C',
-    accentDark: '#3CCB9B',
-    ink: '#16161A',
+    /** Azul del logo. Solo para el logo y el botón principal de cada pantalla. */
+    accent: '#0059E3',
+    /** Marco del foco sobre fondo oscuro, donde el azul del logo no se ve. */
+    accentDark: '#8AB4FF',
+    ink: '#111111',
     paper: '#FFFFFF',
   },
-  /** Ruta pública del logo. Provisional hasta que llegue el definitivo. */
+  /** Ruta pública del logo. */
   logo: '/logo.svg',
 } as const

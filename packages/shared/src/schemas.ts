@@ -112,6 +112,11 @@ export const favoritesSchema = z.object({
   nextCursor: z.string().nullable(),
 })
 export type Favorites = z.infer<typeof favoritesSchema>
+/** Lo guardado de un mismo tema, con hasta tres imágenes de portada. */
+export const boardsSchema = z.object({
+  items: z.array(categoryRefSchema.extend({ count: z.number().int(), savedAt: z.string(), covers: z.array(imageCardSchema) })),
+})
+export type Board = z.infer<typeof boardsSchema>['items'][number]
 export const savedSchema = z.object({ saved: z.boolean() })
 
 export const reportReasonSchema = z.enum(['ofensiva', 'sexual', 'violenta', 'persona-real', 'marca', 'otra'])

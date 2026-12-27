@@ -10,7 +10,7 @@ const sharp = createRequire(new URL('../../../packages/media/package.json', impo
 
 const web = new URL('../', import.meta.url)
 const res = new URL('android/app/src/main/res/', web)
-/** Color detrás del logo en el ícono. El logo provisional ya trae el de la marca. */
+/** Color detrás del logo en el ícono del teléfono: el mismo del círculo, para que solo se vea la V. */
 const { values: { fondo } } = parseArgs({ options: { fondo: { type: 'string', default: brand.colors.accent } } })
 const logo = await readFile(new URL(`public${brand.logo}`, web))
 
@@ -35,7 +35,7 @@ for (const [density, scale] of [['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhd
   const legacy = 48 * scale
   const adaptive = 108 * scale
   await save(new URL('ic_launcher.png', folder), mark(legacy))
-  await save(new URL('ic_launcher_round.png', folder), canvas(legacy, legacy, legacy * 0.75, fondo, true))
+  await save(new URL('ic_launcher_round.png', folder), canvas(legacy, legacy, legacy, fondo, true))
   // Android recorta el borde: el logo ocupa los 72 puntos visibles de 108.
   await save(new URL('ic_launcher_foreground.png', folder), canvas(adaptive, adaptive, adaptive * 2 / 3))
 }
@@ -56,7 +56,7 @@ for (const folder of await readdir(res)) {
 }
 
 // Vista previa de las páginas que no son de una imagen.
-await save(new URL('public/og.png', web), canvas(1200, 630, 420, fondo))
+await save(new URL('public/og.png', web), canvas(1200, 630, 400, brand.colors.paper))
 
 // Nombre e identificador de la app, para que también salgan de la marca.
 const xml = (text) => text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]).replace(/['"]/g, '\\$&')

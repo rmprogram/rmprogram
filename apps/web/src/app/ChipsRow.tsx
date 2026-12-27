@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
-import { cx } from '../components/cx.ts'
+import { ChevronRight } from '../components/icons.ts'
+import { tabClass } from '../components/tab.ts'
 import { useMe } from '../features/account/session.ts'
 import { useCategories } from '../lib/use-categories.ts'
 
-/** "Para ti" y las categorías, con los temas elegidos primero. */
+/** Pestañas: "Para ti" y las categorías, con los temas elegidos primero. */
 export function ChipsRow() {
   const { pathname } = useLocation()
   const [params] = useSearchParams()
@@ -12,6 +13,18 @@ export function ChipsRow() {
   const { data: categories } = useCategories()
   const { data: me } = useMe()
   const row = useRef<HTMLUListElement>(null)
+  const [more, setMore] = useState(false)
+
+  // La flecha solo sale mientras queden pestañas a la derecha.
+  useEffect(() => {
+    const list = row.current!
+    const check = () => setMore(list.scrollLeft + list.clientWidth < list.scrollWidth - 8)
+    check()
+    const observer = new ResizeObserver(check)
+    observer.observe(list)
+    list.addEventListener('scroll', check, { passive: true })
+    return () => { observer.disconnect(); list.removeEventListener('scroll', check) }
+  }, [categories])
 
   useEffect(() => {
     const list = row.current
@@ -26,8 +39,8 @@ export function ChipsRow() {
   const chips = [{ id: null, name: 'Para ti' }, ...sorted]
 
   return (
-    <nav aria-label="Categorías" className="min-w-0 flex-1">
-      <ul ref={row} className="sin-barra relative flex gap-2 overflow-x-auto px-3 py-1.5 md:px-6">
+    <nav aria-label="Categorías" className="relative min-w-0 flex-1">
+      <ul ref={row} className="sin-barra relative flex gap-1 overflow-x-auto px-1 md:px-4">
         {chips.map(({ id, name }) => (
           <li key={id ?? 'para-ti'} className="shrink-0">
             <Link
@@ -35,19 +48,28 @@ export function ChipsRow() {
               // El foco se queda en la fila para seguir probando categorías con el teclado.
               state={{ keepFocus: true }}
               aria-current={active === id ? 'page' : undefined}
-              className={cx(
-                'flex h-11 items-center rounded-xl px-4 text-[15px] font-semibold transition-colors duration-150 outline-offset-[-3px]',
-                active === id ? 'bg-texto text-fondo' : 'bg-superficie hover:bg-superficie-2',
-              )}
+              className={tabClass(active === id)}
             >
               {name}
             </Link>
           </li>
         ))}
         {!categories && [72, 96, 80, 110].map((width) => (
-          <li key={width} aria-hidden className="pulso h-11 shrink-0 rounded-xl bg-superficie" style={{ width }} />
+          <li key={width} aria-hidden className="pulso mx-2.5 my-3 h-5 shrink-0 rounded-md bg-superficie-2" style={{ width }} />
         ))}
       </ul>
+      {more && (
+        // Para el ratón: con el teclado o el dedo la fila ya se mueve sola.
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden
+          onClick={() => row.current?.scrollBy({ left: row.current.clientWidth * 0.7, behavior: 'smooth' })}
+          className="absolute inset-y-0 right-0 my-auto hidden size-10 place-items-center rounded-full bg-elevado shadow-md [@media(hover:hover)]:md:grid"
+        >
+          <ChevronRight aria-hidden className="size-5" />
+        </button>
+      )}
     </nav>
   )
 }

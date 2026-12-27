@@ -12,7 +12,7 @@ describe('columnas según el ancho', () => {
     expect(columnsFor(768)).toBe(3)
     // Una ventana de 1024 con márgenes y barra de scroll.
     expect(columnsFor(960)).toBe(4)
-    expect(columnsFor(1440)).toBe(5)
+    expect(columnsFor(1305)).toBe(5)
     expect(columnsFor(1920)).toBe(7)
     expect(columnsFor(3840)).toBe(7)
   })
@@ -32,6 +32,13 @@ describe('reparto de tarjetas', () => {
     const options = { width: 1392, columns: 5, gap: 16 }
     const before = layoutMasonry(list.slice(0, 20), options).tiles
     expect(layoutMasonry(list, options).tiles.slice(0, 20)).toEqual(before)
+  })
+
+  test('el espacio para el menú va debajo de cada imagen, sin cambiar su forma', () => {
+    const { tiles, height } = layoutMasonry([tall, tall, square], { width: 210, columns: 2, gap: 10, footer: 24 })
+    expect(tiles[0]).toEqual({ x: 0, y: 0, width: 100, height: 150 })
+    expect(tiles[2]!.y).toBe(184)
+    expect(height).toBe(308)
   })
 
   test('la altura cubre la columna más larga y una lista vacía mide 0', () => {

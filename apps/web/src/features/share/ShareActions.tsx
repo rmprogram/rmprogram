@@ -1,5 +1,5 @@
 import type { ImageDetail } from '@vizora/shared'
-import { Download, Share2 } from 'lucide-react'
+import { Download, Share } from '../../components/icons.ts'
 import { lazy, Suspense, useState } from 'react'
 import { Button, buttonClass } from '../../components/Button.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
@@ -12,8 +12,11 @@ import { hasSystemShare, saveToDevice, shareImage } from './share.ts'
 
 const ShareSheet = lazy(() => import('./ShareSheet.tsx').then((m) => ({ default: m.ShareSheet })))
 
-/** Descargar y Compartir, uno al lado del otro dentro de la fila de acciones. */
-export function ShareActions({ image }: { image: ImageDetail }) {
+/** Botón a todo el ancho dentro de una lista de opciones. */
+export const LIST_ACTION = 'w-full justify-start gap-4 px-3'
+
+/** Descargar y Compartir: uno al lado del otro, o uno debajo del otro en una lista. */
+export function ShareActions({ image, list = false }: { image: ImageDetail; list?: boolean }) {
   const [sheet, setSheet] = useState(false)
   const [saving, setSaving] = useState(false)
   const [denied, setDenied] = useState<NoPhotoAccess>()
@@ -62,21 +65,23 @@ export function ShareActions({ image }: { image: ImageDetail }) {
     }
   }
 
+  const variant = list ? 'ghost' : 'soft'
+  const icon = <Download aria-hidden className={list ? 'size-6' : 'size-5 max-[379px]:hidden'} />
   return (
     <>
       {isApp
         ? (
-          <Button variant="soft" size="lg" className="flex-1" busy={saving} onClick={() => void save()}>
-            {!saving && <Download aria-hidden className="size-5" />}Descargar
+          <Button variant={variant} size="lg" className={list ? LIST_ACTION : undefined} busy={saving} onClick={() => void save()}>
+            {!saving && icon}Descargar
           </Button>
         )
         : (
-          <a href={absoluteUrl(image.downloadUrl)} download onClick={downloaded} className={buttonClass('soft', 'lg', 'flex-1')}>
-            <Download aria-hidden className="size-5" />Descargar
+          <a href={absoluteUrl(image.downloadUrl)} download onClick={downloaded} className={buttonClass(variant, 'lg', list ? LIST_ACTION : undefined)}>
+            {icon}Descargar
           </a>
         )}
-      <Button size="lg" className="px-3.5" aria-label="Compartir" onClick={() => void share()}>
-        <Share2 aria-hidden className="size-5" />
+      <Button variant="ghost" size="lg" className={list ? LIST_ACTION : 'px-3'} aria-label="Compartir" title={list ? undefined : 'Compartir'} onClick={() => void share()}>
+        <Share aria-hidden className="size-6" />{list && 'Compartir'}
       </Button>
       {sheet && (
         <Suspense>

@@ -1,9 +1,9 @@
-import { CloudOff, RefreshCw, WifiOff, type LucideIcon } from 'lucide-react'
+import { CloudOff, Refresh, WifiOff, type Icon } from './icons.ts'
 import type { ReactNode } from 'react'
 import { isOffline } from '../lib/http.ts'
 import { Button } from './Button.tsx'
 
-type NoticeProps = { icon: LucideIcon; title: string; text?: string; children?: ReactNode }
+type NoticeProps = { icon: Icon; title: string; text?: string; children?: ReactNode }
 
 /** Mensaje centrado para listas vacías, errores y páginas sin contenido. */
 export function Notice({ icon: Icon, title, text, children }: NoticeProps) {
@@ -29,7 +29,7 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry: () =>
         title={offline ? 'Sin conexión' : 'No pudimos cargar esto'}
         text={offline ? 'Revisa tu internet e inténtalo otra vez.' : error instanceof Error ? error.message : undefined}
       >
-        <Button variant="ink" onClick={onRetry}><RefreshCw aria-hidden className="size-4.5" />Reintentar</Button>
+        <Button variant="ink" onClick={onRetry}><Refresh aria-hidden className="size-4.5" />Reintentar</Button>
       </Notice>
     </div>
   )

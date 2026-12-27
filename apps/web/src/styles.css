@@ -10,6 +10,7 @@
   --fondo: var(--marca-papel);
   --superficie: color-mix(in oklab, var(--marca-tinta) 5%, var(--marca-papel));
   --superficie-2: color-mix(in oklab, var(--marca-tinta) 10%, var(--marca-papel));
+  --superficie-3: color-mix(in oklab, var(--marca-tinta) 17%, var(--marca-papel));
   --elevado: var(--marca-papel);
   --linea: color-mix(in oklab, var(--marca-tinta) 12%, var(--marca-papel));
   --borde-campo: color-mix(in oklab, var(--marca-tinta) 52%, var(--marca-papel));
@@ -17,7 +18,8 @@
   --suave: color-mix(in oklab, var(--marca-tinta) 68%, var(--marca-papel));
   --acento: var(--marca-acento);
   --sobre-acento: var(--marca-papel);
-  --acento-suave: color-mix(in oklab, var(--marca-acento) 11%, var(--marca-papel));
+  --acento-suave: color-mix(in oklab, var(--marca-acento) 13%, var(--marca-papel));
+  --foco: var(--marca-acento);
   --peligro: #b3261e;
   --sobre-peligro: #fff;
 }
@@ -26,14 +28,14 @@
     --fondo: var(--marca-tinta);
     --superficie: color-mix(in oklab, var(--marca-papel) 8%, var(--marca-tinta));
     --superficie-2: color-mix(in oklab, var(--marca-papel) 15%, var(--marca-tinta));
+    --superficie-3: color-mix(in oklab, var(--marca-papel) 23%, var(--marca-tinta));
     --elevado: color-mix(in oklab, var(--marca-papel) 6%, var(--marca-tinta));
     --linea: color-mix(in oklab, var(--marca-papel) 14%, var(--marca-tinta));
     --borde-campo: color-mix(in oklab, var(--marca-papel) 50%, var(--marca-tinta));
     --texto: color-mix(in oklab, var(--marca-papel) 94%, var(--marca-tinta));
     --suave: color-mix(in oklab, var(--marca-papel) 68%, var(--marca-tinta));
-    --acento: var(--marca-acento-oscuro);
-    --sobre-acento: var(--marca-tinta);
-    --acento-suave: color-mix(in oklab, var(--marca-acento-oscuro) 18%, var(--marca-tinta));
+    --acento-suave: color-mix(in oklab, var(--marca-acento-oscuro) 24%, var(--marca-tinta));
+    --foco: var(--marca-acento-oscuro);
     --peligro: #ff8a80;
     --sobre-peligro: var(--marca-tinta);
   }
@@ -46,6 +48,7 @@
   --color-fondo: var(--fondo);
   --color-superficie: var(--superficie);
   --color-superficie-2: var(--superficie-2);
+  --color-superficie-3: var(--superficie-3);
   --color-elevado: var(--elevado);
   --color-linea: var(--linea);
   --color-borde-campo: var(--borde-campo);
@@ -54,6 +57,7 @@
   --color-acento: var(--acento);
   --color-sobre-acento: var(--sobre-acento);
   --color-acento-suave: var(--acento-suave);
+  --color-foco: var(--foco);
   --color-peligro: var(--peligro);
   --color-sobre-peligro: var(--sobre-peligro);
   /* No cambian con el modo: van siempre sobre una imagen. */
@@ -75,7 +79,7 @@
   h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
   button, summary, label:has(input) { cursor: pointer; }
   button:disabled { cursor: default; }
-  :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
   /* El título recibe el foco al navegar para los lectores de pantalla; no necesita marco. */
   [tabindex='-1']:focus-visible { outline: none; }
   dialog::backdrop { background: rgb(0 0 0 / 0.5); }
@@ -94,7 +98,7 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 3px var(--acento), inset 0 0 0 5px var(--marca-papel);
+    box-shadow: inset 0 0 0 3px var(--foco), inset 0 0 0 5px var(--marca-papel);
   }
 }
 

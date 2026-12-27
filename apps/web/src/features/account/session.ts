@@ -41,7 +41,7 @@ export async function afterSignIn({ image, freshFeed = false }: { image?: ImageC
 
 /** El inicio ya cargado no se vuelve a pedir: solo se marcan las que esta cuenta tenía guardadas. */
 async function markKnownFavorites(): Promise<void> {
-  const data = await queryClient.fetchInfiniteQuery(favoritesQuery).catch(() => undefined)
+  const data = await queryClient.fetchInfiniteQuery(favoritesQuery()).catch(() => undefined)
   for (const item of data?.pages[0]?.items ?? []) markSaved(item.id, true)
 }
 

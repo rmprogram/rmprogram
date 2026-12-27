@@ -1,5 +1,5 @@
 import type { CreationStatus } from '@vizora/shared'
-import { Sparkles } from 'lucide-react'
+import { Sparkles } from '../../components/icons.ts'
 import { Button } from '../../components/Button.tsx'
 import { Masonry } from '../../components/Masonry.tsx'
 import { IMAGES_PER_CREATION } from '../../lib/limits.ts'
@@ -49,7 +49,7 @@ export function CreatePanel({ q, empty }: { q: string; empty: boolean }) {
   // Con el límite alcanzado o una idea no permitida, repetir daría lo mismo.
   const closed = status === 'rejected' || status === 'budget'
   return (
-    <section className="mb-6 flex flex-col gap-4 rounded-2xl bg-acento-suave p-5 md:flex-row md:items-center md:justify-between md:p-6">
+    <section className="mb-6 flex flex-col gap-4 rounded-3xl bg-superficie p-5 md:flex-row md:items-center md:justify-between md:p-6">
       <div>
         <h2 className="text-lg leading-snug font-bold">
           {empty ? 'Todavía no hay imágenes de esto' : '¿No está lo que buscas?'}

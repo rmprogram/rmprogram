@@ -1,4 +1,4 @@
-import { Link2 } from 'lucide-react'
+import { LinkIcon } from '../../components/icons.ts'
 import { buttonClass, Button } from '../../components/Button.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
 import { toast } from '../../components/toast-store.ts'
@@ -25,7 +25,7 @@ export function ShareSheet({ title, url, onShared, onClose }: Props) {
     <Sheet title="Compartir" onClose={onClose}>
       <div className="grid gap-2">
         <Button variant="ink" size="lg" onClick={() => void copy()}>
-          <Link2 aria-hidden className="size-5" />Copiar enlace
+          <LinkIcon aria-hidden className="size-5" />Copiar enlace
         </Button>
         {socialLinks(title, url).map(({ name, href }) => (
           <a key={name} href={href} target="_blank" rel="noopener noreferrer" onClick={done} className={buttonClass('soft', 'lg')}>

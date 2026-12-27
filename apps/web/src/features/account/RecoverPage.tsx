@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { CircleCheck, MailCheck } from 'lucide-react'
+import { CircleCheck, Mail } from '../../components/icons.ts'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Button, buttonClass } from '../../components/Button.tsx'
@@ -23,7 +23,7 @@ export function RecoverPage() {
 function Done({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
     <div role="status">
-      <span className="mb-5 grid size-16 place-items-center rounded-2xl bg-acento-suave text-acento">{icon}</span>
+      <span className="mb-5 grid size-16 place-items-center rounded-2xl bg-superficie">{icon}</span>
       <h1 tabIndex={-1} className="text-3xl font-bold">{title}</h1>
       {children}
     </div>
@@ -38,7 +38,7 @@ function AskForLink() {
 
   if (request.isSuccess) {
     return (
-      <Done icon={<MailCheck aria-hidden className="size-7" />} title="Revisa tu correo">
+      <Done icon={<Mail aria-hidden className="size-7" />} title="Revisa tu correo">
         <p className="mt-2 text-suave">
           Si <strong className="font-semibold wrap-anywhere text-texto">{email.trim()}</strong> tiene una cuenta, le llegará un enlace para
           cambiar la contraseña. Dura una hora. Mira también en correo no deseado.

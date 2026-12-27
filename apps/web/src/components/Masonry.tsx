@@ -1,11 +1,11 @@
 import type { ImageCard } from '@vizora/shared'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { ImageTile } from './ImageTile.tsx'
+import { ImageTile, TILE_FOOTER } from './ImageTile.tsx'
 import { columnsFor, layoutMasonry, type Size } from './masonry-layout.ts'
 
 /** Último ancho medido. Al volver atrás la altura es correcta desde el primer dibujo y el scroll puede restaurarse. */
 let lastWidth = 0
-const guessWidth = () => lastWidth || Math.max(280, document.documentElement.clientWidth - (window.innerWidth < 768 ? 16 : 48))
+const guessWidth = () => lastWidth || Math.max(280, document.documentElement.clientWidth - (window.innerWidth < 768 ? 16 : 72 + 32))
 
 function useWidth(ref: RefObject<HTMLElement | null>): number {
   const [width, setWidth] = useState(guessWidth)
@@ -26,7 +26,7 @@ function useWidth(ref: RefObject<HTMLElement | null>): number {
 function useLayout(items: readonly Size[], width: number) {
   const columns = columnsFor(width)
   const layout = useMemo(
-    () => layoutMasonry(items, { width, columns, gap: columns === 2 ? 8 : 16 }),
+    () => layoutMasonry(items, { width, columns, gap: columns === 2 ? 8 : 16, footer: TILE_FOOTER }),
     [items, width, columns],
   )
   return { ...layout, columns }

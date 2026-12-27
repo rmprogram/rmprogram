@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import type { AdminCategory } from '@vizora/shared'
-import { ArrowDown, ArrowUp, Pencil } from 'lucide-react'
+import { ArrowDown, ArrowUp, Pencil } from '../../components/icons.ts'
 import { useState, type FormEvent } from 'react'
 import { Button } from '../../components/Button.tsx'
 import { cx } from '../../components/cx.ts'

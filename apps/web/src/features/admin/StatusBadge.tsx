@@ -1,8 +1,8 @@
 import type { ImageStatus } from '@vizora/shared'
-import { Ban, Eye, EyeOff, type LucideIcon } from 'lucide-react'
+import { Ban, Eye, EyeOff, type Icon } from '../../components/icons.ts'
 import { cx } from '../../components/cx.ts'
 
-export const STATUS_LABELS: Record<ImageStatus, [string, LucideIcon]> = {
+export const STATUS_LABELS: Record<ImageStatus, [string, Icon]> = {
   published: ['Publicada', Eye],
   hidden: ['Oculta', EyeOff],
   rejected: ['Rechazada', Ban],

@@ -50,6 +50,37 @@ export async function conImagenes(page: Page, minimo = 1): Promise<void> {
   await expect.poll(() => tarjetas(page).count()).toBeGreaterThanOrEqual(minimo)
 }
 
+/** El buscador. En el celular vive en su propia pantalla. */
+export async function buscador(page: Page): Promise<Locator> {
+  const campo = page.getByRole('combobox', { name: 'Buscar imágenes' }).filter({ visible: true })
+  if (!(await campo.count())) await page.getByRole('link', { name: 'Buscar', exact: true }).filter({ visible: true }).click()
+  return campo
+}
+
+/** Abre las opciones de una tarjeta: debajo de la imagen en el celular, encima al pasar el ratón en computadora. */
+export async function opciones(page: Page, tarjeta: Locator): Promise<Locator> {
+  await tarjeta.hover()
+  await tarjeta.getByRole('button', { name: /^Opciones de/ }).click()
+  const ventana = page.getByRole('dialog')
+  await expect(ventana.getByRole('button', { name: 'Reportar imagen' })).toBeVisible()
+  return ventana
+}
+
+/** Guarda desde la tarjeta, como lo haría la persona en cada tamaño de pantalla. */
+export async function guardar(page: Page, tarjeta: Locator, celular: boolean): Promise<void> {
+  if (celular) return void await (await opciones(page, tarjeta)).getByRole('button', { name: 'Guardar', exact: true }).click()
+  await tarjeta.hover()
+  await tarjeta.getByRole('button', { name: /^Guardar/ }).click()
+}
+
+export async function verGuardada(page: Page, tarjeta: Locator, celular: boolean, guardada = true): Promise<void> {
+  if (!celular) return expect(tarjeta.getByRole('button', { name: /^Guardar/ })).toHaveAttribute('aria-pressed', String(guardada))
+  const ventana = await opciones(page, tarjeta)
+  await expect(ventana.getByRole('button', { name: guardada ? 'Quitar de Favoritos' : 'Guardar', exact: true })).toBeVisible()
+  await ventana.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(ventana).toBeHidden()
+}
+
 /** Lo que la página mandó a una ruta, simulada o no. */
 export function escuchar(page: Page, metodo: string, ruta: RegExp): { cuerpos: unknown[] } {
   const visto = { cuerpos: [] as unknown[] }

@@ -1,4 +1,4 @@
-import { Images } from 'lucide-react'
+import { Images } from '../../components/icons.ts'
 import { useEffect } from 'react'
 import { Button } from '../../components/Button.tsx'
 import { cx } from '../../components/cx.ts'

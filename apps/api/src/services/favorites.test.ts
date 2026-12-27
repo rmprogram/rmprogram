@@ -1,5 +1,5 @@
 import { schema } from '@vizora/db'
-import { favoritesSchema, type Me } from '@vizora/shared'
+import { boardsSchema, favoritesSchema, type Me } from '@vizora/shared'
 import { and, eq, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { createTestApp, insertImages, insertUser } from '../testing.ts'
@@ -91,4 +91,34 @@ test('los temas guardan solo categorías activas, sin repetir', async () => {
   await t.db.update(schema.categories).set({ active: false }).where(eq(schema.categories.id, 'moda'))
   expect((await (await v.get('/me')).json() as Me).topics).toEqual(['autos'])
   expect((await v.put('/me/topics', { topics: 'autos' })).status).toBe(400)
+})
+
+test('los tableros juntan lo guardado por tema y se puede abrir uno o buscar dentro', async () => {
+  const user = await insertUser(t.db)
+  const client = t.as(user)
+  const mine = await insertImages(t.db, [
+    { title: 'Francés clásico', categoryId: 'unas' }, { title: 'Verde 100%', categoryId: 'unas' },
+    { title: 'Lunares', categoryId: 'unas' }, { title: 'Rosa', categoryId: 'unas' },
+    { title: 'Abrigo', categoryId: 'moda' }, { title: 'Retirada', categoryId: 'moda', status: 'hidden' },
+  ])
+  await t.db.insert(schema.favorites).values(mine.map((imageId, i) => ({
+    userId: user.id, imageId, createdAt: new Date(Date.UTC(2026, 0, 1 + i)),
+  })))
+  // De otra persona: no debe aparecer.
+  await t.db.insert(schema.favorites).values({ userId: (await insertUser(t.db)).id, imageId: ids[0]! })
+
+  const { items } = boardsSchema.parse(await (await client.get('/favorites/boards')).json())
+  expect(items.map(({ id, name, count, covers }) => ({ id, name, count, covers: covers.map((c) => c.title) }))).toEqual([
+    { id: 'moda', name: 'Moda', count: 1, covers: ['Abrigo'] },
+    { id: 'unas', name: 'Uñas', count: 4, covers: ['Rosa', 'Lunares', 'Verde 100%'] },
+  ])
+
+  const titles = async (query: string) =>
+    favoritesSchema.parse(await (await client.get(`/favorites?${query}`)).json()).items.map((i) => i.title)
+  expect(await titles('categoria=unas')).toEqual(['Rosa', 'Lunares', 'Verde 100%', 'Francés clásico'])
+  expect(await titles('q=frances')).toEqual(['Francés clásico'])
+  expect(await titles('q=UÑAS')).toHaveLength(4)
+  expect(await titles('q=%25')).toEqual(['Verde 100%'])
+  expect(await titles('q=nada+de+esto')).toEqual([])
+  expect((await t.visitor().get('/favorites/boards')).status).toBe(401)
 })

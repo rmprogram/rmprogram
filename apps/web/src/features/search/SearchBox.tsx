@@ -1,20 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
-import { Search, X } from 'lucide-react'
+import { Search, X } from '../../components/icons.ts'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { cx } from '../../components/cx.ts'
 import { api } from '../../lib/api.ts'
 import { MAX_QUERY_LENGTH } from '../../lib/limits.ts'
 import { keys } from '../../lib/query.ts'
+import { useDebounced } from '../../lib/use-debounced.ts'
 
-function useDebounced(value: string, ms: number): string {
-  const [settled, setSettled] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms)
-    return () => clearTimeout(timer)
-  }, [value, ms])
-  return settled
-}
+/** Campo gris con la lupa dentro: píldora en el celular, rectángulo suave en computadora. */
+export const searchFieldClass = 'h-12 w-full rounded-full border border-transparent bg-superficie-2 pr-12 pl-12 text-base outline-offset-0 '
+  + 'transition-colors duration-150 placeholder:text-suave hover:bg-superficie-3 focus:bg-fondo md:rounded-2xl'
 
 /** Buscador con sugerencias mientras escribes. */
 export function SearchBox({ className }: { className?: string }) {
@@ -84,14 +80,13 @@ export function SearchBox({ className }: { className?: string }) {
         onChange={(event) => { setText(event.target.value); setOpen(true); setActive(-1) }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        placeholder="Buscar ideas"
+        placeholder="Buscar"
         maxLength={MAX_QUERY_LENGTH}
         enterKeyHint="search"
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        className="h-12 w-full rounded-xl border border-transparent bg-superficie pr-12 pl-12 text-base outline-offset-0
-          transition-colors duration-150 placeholder:text-suave hover:bg-superficie-2 focus:bg-fondo"
+        className={searchFieldClass}
       />
       {text && (
         <button

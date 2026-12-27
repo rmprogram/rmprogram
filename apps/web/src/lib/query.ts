@@ -35,5 +35,7 @@ export const keys = {
   search: (q: string) => ['buscar', q] as const,
   suggestions: (q: string) => ['sugerencias', q] as const,
   creation: (q: string) => ['creacion', q] as const,
+  /** Todo lo de Favoritos empieza por aquí, para refrescarlo junto. */
   favorites: ['favoritos'] as const,
+  boards: ['favoritos', 'tableros'] as const,
 }

@@ -1,4 +1,4 @@
-import { RefreshCw } from 'lucide-react'
+import { Refresh } from '../../components/icons.ts'
 import { useEffect, useRef, useState } from 'react'
 import { cx } from '../../components/cx.ts'
 
@@ -59,8 +59,8 @@ export function PullToRefresh({ busy, onRefresh }: { busy: boolean; onRefresh: (
       className={cx('pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center md:hidden', !pull && 'transition-transform duration-200')}
       style={{ transform: `translateY(${offset}px)` }}
     >
-      <span className="grid size-11 place-items-center rounded-full border border-linea bg-elevado text-acento shadow-md">
-        <RefreshCw
+      <span className="grid size-11 place-items-center rounded-full border border-linea bg-elevado shadow-md">
+        <Refresh
           className={cx('size-5', busy && !pull && 'animate-spin')}
           style={pull ? { transform: `rotate(${(pull / TRIGGER) * 270}deg)`, opacity: Math.min(1, pull / TRIGGER) } : undefined}
         />

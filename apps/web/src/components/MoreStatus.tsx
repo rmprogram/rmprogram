@@ -1,4 +1,4 @@
-import { LoaderCircle } from 'lucide-react'
+import { Spinner } from './icons.ts'
 import type { ReactNode } from 'react'
 import { MoreError } from './ListState.tsx'
 
@@ -10,7 +10,7 @@ export function MoreStatus({ loading, error, onRetry, children }: MoreStatusProp
   if (loading) {
     return (
       <div role="status" className="grid h-28 place-items-center text-suave">
-        <LoaderCircle aria-hidden className="size-7 animate-spin" />
+        <Spinner aria-hidden className="size-7 animate-spin" />
         <span className="sr-only">Cargando más</span>
       </div>
     )

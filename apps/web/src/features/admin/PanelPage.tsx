@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react'
+import { Lock } from '../../components/icons.ts'
 import { Link } from 'react-router'
 import { buttonClass } from '../../components/Button.tsx'
 import { ErrorNotice, Notice } from '../../components/ListState.tsx'

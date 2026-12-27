@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Outlet, ScrollRestoration, useLocation, useNavigation, type Location } from 'react-router'
-import { cx } from '../components/cx.ts'
 import { Toast } from '../components/Toast.tsx'
 import { authPrompt } from '../features/account/auth-prompt.ts'
 import { renewSessionOnce, watchSession } from '../features/account/session.ts'
@@ -8,6 +7,7 @@ import { sendImpressionsOnLeave } from '../lib/impressions.ts'
 import { preloadScreens } from './screens.ts'
 import { BottomBar } from './BottomBar.tsx'
 import { FeedBar } from './FeedBar.tsx'
+import { SideRail } from './SideRail.tsx'
 import { TopBar } from './TopBar.tsx'
 
 const AuthSheet = lazy(() => import('../features/account/AuthSheet.tsx').then((m) => ({ default: m.AuthSheet })))
@@ -41,16 +41,19 @@ export function AppShell() {
       </a>
       {/* Detrás de la barra de estado del teléfono, para que el contenido no se vea pasar. */}
       <div aria-hidden className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-fondo" />
-      <TopBar />
-      <FeedBar />
-      <main
-        id="contenido"
-        tabIndex={-1}
-        aria-busy={navigation.state !== 'idle'}
-        className={cx('pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-16')}
-      >
-        <Outlet />
-      </main>
+      <SideRail />
+      <div className="md:pl-18">
+        <TopBar />
+        <FeedBar />
+        <main
+          id="contenido"
+          tabIndex={-1}
+          aria-busy={navigation.state !== 'idle'}
+          className="pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-16"
+        >
+          <Outlet />
+        </main>
+      </div>
       <BottomBar />
       <Toast />
       {prompt && <Suspense><AuthSheet prompt={prompt} /></Suspense>}

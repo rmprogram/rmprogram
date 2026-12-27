@@ -21,7 +21,7 @@ export function HomePage() {
   }
 
   return (
-    <div className="px-2 md:px-6">
+    <div className="px-2 md:px-4">
       <h1 tabIndex={-1} className="sr-only">Para ti</h1>
       {me.isError
         ? <ErrorNotice error={me.error} onRetry={() => void me.refetch()} />

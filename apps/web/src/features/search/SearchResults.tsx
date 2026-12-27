@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { SearchX } from 'lucide-react'
+import { Search } from '../../components/icons.ts'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { buttonClass } from '../../components/Button.tsx'
@@ -26,7 +26,7 @@ export function SearchResults({ q }: { q: string }) {
   const ready = query.hasNextPage && !query.isFetching && !query.isFetchNextPageError
 
   return (
-    <div className="px-2 md:px-6">
+    <div className="px-2 md:px-4">
       <h1 tabIndex={-1} className="px-1 pt-3 pb-4 text-xl leading-snug font-bold wrap-anywhere md:px-0 md:pt-2 md:pb-5 md:text-3xl">
         <span className="font-medium text-suave">Resultados para </span>{q}
       </h1>
@@ -36,7 +36,7 @@ export function SearchResults({ q }: { q: string }) {
         <>
           {canCreate && <CreatePanel q={q} empty={!items.length} />}
           {!items.length && !canCreate && (
-            <Notice icon={SearchX} title="No encontramos imágenes de eso" text="Prueba con otras palabras o mira por categoría.">
+            <Notice icon={Search} title="No encontramos imágenes de eso" text="Prueba con otras palabras o mira por categoría.">
               <Link to="/buscar" className={buttonClass('ink')}>Ver categorías</Link>
             </Notice>
           )}
