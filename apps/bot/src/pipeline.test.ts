@@ -296,3 +296,12 @@ test('una caída larga del almacén no pierde imágenes pagadas', async () => {
   expect(await published()).toHaveLength(3)
   expect((await getSpend(t.db)).monthUsd).toBeCloseTo(3 * 0.0124, 6)
 })
+
+test('una carga grande se manda en varios lotes, uno después de otro', async () => {
+  const { ai, submitBatch } = spyAi()
+  const id = await job({ requested: 5 })
+  await runJob({ ...t.deps, ai, maxBatch: 2 }, id)
+  expect(submitBatch.mock.calls.map(([lines]) => lines.length)).toEqual([2, 2, 1])
+  expect((await read(id)).status).toBe('done')
+  expect(await published()).toHaveLength(5)
+})

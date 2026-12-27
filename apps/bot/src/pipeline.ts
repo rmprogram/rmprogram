@@ -18,6 +18,8 @@ export type BotDeps = {
   maxWaitMs?: number
   /** Cuánto se espera a que aparezca un lote enviado sin respuesta antes de darlo por no enviado. */
   sendGraceMs?: number
+  /** Imágenes por lote. */
+  maxBatch?: number
   cap?: Cap
   /** Carga pedida a mano en esta corrida: salta el límite del día y completa lo pedido. */
   manualLoad?: boolean
@@ -31,6 +33,8 @@ type Item = typeof schema.generationItems.$inferSelect
 type Status = Job['status']
 
 const MAX_ATTEMPTS = 3
+/** Un lote se lee entero en memoria y cada imagen pesa unos 3 MB. Alcanza para lo de un día. */
+const MAX_BATCH = 40
 const JOB_LOCK = 727_002
 const HEARTBEAT_MS = 60_000
 const SEND_GRACE_MS = 10 * 60_000
@@ -274,9 +278,10 @@ async function createNow(deps: BotDeps, wallet: Wallet, item: Item): Promise<boo
   return true
 }
 
-/** Aparta saldo imagen por imagen y manda en un lote las que entren. Devuelve false si no entra ninguna. */
-async function submit(deps: BotDeps, wallet: Wallet, jobId: string, pending: Item[]): Promise<boolean> {
+/** Aparta saldo imagen por imagen y manda un lote con las que entren. Las demás van en el siguiente. Devuelve false si no entra ninguna. */
+async function submit(deps: BotDeps, wallet: Wallet, jobId: string, waiting: Item[]): Promise<boolean> {
   const { db, ai } = deps
+  const pending = waiting.slice(0, deps.maxBatch ?? MAX_BATCH)
   const batch: { item: Item; reservation: NonNullable<Awaited<ReturnType<Wallet['reserve']>>> }[] = []
   for (const item of pending) {
     if (item.attempts >= MAX_ATTEMPTS) {
