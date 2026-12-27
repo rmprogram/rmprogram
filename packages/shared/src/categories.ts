@@ -23,7 +23,7 @@ export const CATEGORIES: readonly CategorySeed[] = [
   { id: 'fantasia', name: 'Fantasía' },
 ]
 
-/** Categorías de la prueba de 5 USD, para que cada una se vea con contenido. */
+/** Categorías de la prueba de 5 USD: las más buscadas, y pocas para que cada una se vea con contenido. */
 export const TRIAL_CATEGORY_IDS: readonly string[] = [
-  'decoracion', 'unas', 'comida', 'fondos', 'paisajes', 'animales', 'moda', 'ilustracion',
+  'unas', 'peinados', 'fondos', 'moda', 'decoracion', 'comida', 'tatuajes', 'postres',
 ]

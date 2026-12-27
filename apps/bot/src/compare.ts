@@ -12,7 +12,8 @@ const VARIANTS: ImageVariant[] = [
   // Uno mayor que la vertical normal.
   ...MODELS.map((model) => ({ model, quality: 'medium', size: '1536x2304' })),
 ]
-const PROMPT = 'Rincón de lectura junto a una ventana, sillón de lino, plantas y luz de mañana. Fotografía editorial, con detalle en las texturas, sin texto.'
+/** Una mano: lo más buscado y lo más difícil de hacer creíble. */
+const PROMPT = 'Primer plano de una mano adulta relajada sobre un suéter de lana, uñas cortas almendradas en tono nude con una línea blanca fina en la punta. Piel natural con poros y cutícula real, luz de ventana, una taza desenfocada al fondo. Foto espontánea, colores naturales, sin texto.'
 
 /** El generador de mentira no distingue variantes: sirve para probar el recorrido. */
 function labOf(ai: AiProvider): ImageLab {
