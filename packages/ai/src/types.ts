@@ -24,7 +24,22 @@ export type GeneratedImage = { image: Buffer; mime: string; costUsd: number; mod
 export type BatchItem = { customId: string; prompt: string; shape: Shape }
 export type BatchResult =
   | ({ customId: string; ok: true } & GeneratedImage)
-  | { customId: string; ok: false; error: string }
+  /** `costUsd` solo si se cobró aunque no haya imagen. `blocked`: la frenó el filtro. */
+  | { customId: string; ok: false; error: string; costUsd?: number; blocked?: boolean }
+
+/** Falla de un proveedor, con lo que hace falta saber para cuadrar el gasto. */
+export class AiError extends Error {
+  /** Dólares cobrados a pesar del error. 'unknown' si no se puede saber. */
+  readonly charge: number | 'unknown'
+  /** La frenó el filtro de contenido: repetirla no sirve. */
+  readonly blocked: boolean
+  constructor(message: string, options: { charge?: number | 'unknown'; blocked?: boolean } = {}) {
+    super(message)
+    this.name = 'AiError'
+    this.charge = options.charge ?? 0
+    this.blocked = options.blocked ?? false
+  }
+}
 
 export interface AiProvider {
   readonly name: 'fake' | 'openai'
@@ -43,4 +58,15 @@ export interface AiProvider {
   embed(texts: string[]): Promise<{ vectors: number[][]; costUsd: number }>
   /** Costo estimado de una imagen, para apartar saldo antes de pedirla. */
   estimateImageUsd(mode: 'now' | 'batch'): number
+  /** Máximo que puede costar escribir `count` ideas. */
+  estimateTextUsd(count: number): number
+  estimateEmbeddingUsd(texts: string[]): number
+}
+
+/** Una combinación para comparar modelos, calidades y tamaños. */
+export type ImageVariant = { model: string; quality: string; size: string }
+
+export interface ImageLab {
+  estimateVariantUsd(variant: ImageVariant): number
+  generateVariant(input: ImageVariant & { prompt: string }): Promise<GeneratedImage & { tokens?: number }>
 }
