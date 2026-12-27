@@ -36,15 +36,9 @@ Todo se configura con variables de entorno; `.env.example` las explica. Ninguna 
 
 ## Publicar
 
-En el hosting van dos procesos con las mismas variables, y una tarea diaria:
+El `Dockerfile` junta en un contenedor la web, la API, el bot que atiende el buscador y la creación diaria (`BOT_DAILY_AT`, 09:00 UTC si está vacía). Al arrancar pone al día la base. Si una parte se cae, el contenedor se detiene para que el hosting lo reinicie. Usa unos 250 MB de memoria.
 
-| Qué | Comando |
-|---|---|
-| Al instalar | `pnpm install --frozen-lockfile && pnpm build && pnpm db:migrate` |
-| Servidor (API y web) | `pnpm start` |
-| Bot que atiende el buscador | `pnpm bot worker` |
-| Una vez al día | `pnpm bot daily` |
-
+- Las variables son las de `.env.example`. Los secretos se escriben en el hosting, nunca en el repositorio.
 - `PUBLIC_URL` con la dirección pública y `BETTER_AUTH_SECRET` con un texto propio de 32 letras o más. Con una dirección `https://` el servidor no arranca si falta el secreto.
 - `TRUST_PROXY=true` si hay un proxy delante.
 - El servidor corre en un solo proceso: los topes por conexión viven en su memoria.
