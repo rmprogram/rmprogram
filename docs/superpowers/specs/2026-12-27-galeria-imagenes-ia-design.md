@@ -1,6 +1,8 @@
-# Galería de imágenes creadas con IA: diseño completo
+# Vizora: diseño completo
 
-Estado: en revisión. Nombre y logo pendientes de elección (en este documento, "la app").
+Estado: aprobado el 27 de diciembre de 2026. Nombre elegido: Vizora. El logo lo crea el dueño con GPT; mientras tanto se usa uno provisional.
+
+El nombre, el color y el logo viven en un solo archivo, para poder cambiarlos sin tocar el resto.
 
 Lo marcado con **(propuesta)** no fue pedido de forma expresa. Es una decisión sugerida que se puede cambiar.
 
@@ -137,7 +139,7 @@ Categorías de arranque **(propuesta)**: decoración del hogar, moda, uñas, pei
 
 ## 7. Costo
 
-Datos de OpenAI consultados por buscador el 27 de diciembre de 2026. Su página no se pudo abrir directamente desde el entorno de trabajo, así que se confirman en la etapa 1.
+Datos de OpenAI consultados por buscador el 27 de diciembre de 2026. Su página no se pudo abrir directamente desde el entorno de trabajo, así que se confirman en la prueba de 5 USD.
 
 - GPT-Image-2.6 cobra 30 USD por millón de tokens de imagen, y 15 USD en lote.
 - El ejemplo de su guía es una imagen de 824 tokens: 0,0247 USD al momento, o 0,0124 USD en lote. La guía no dejó ver a qué tamaño y calidad corresponde. En calidad alta puede costar varias veces más.
@@ -151,9 +153,9 @@ Con ese ejemplo como base:
 | Creadas por búsqueda | 6 imágenes al momento | 0,15 USD al día |
 | Total mensual | unas 1.380 imágenes | unos 20 USD |
 
-Límites por defecto **(propuesta)**: 0,65 USD al día y 20 USD al mes. Se cambian en el panel. Los textos que escribe GPT para cada imagen se cobran aparte, son una parte pequeña y cuentan dentro del límite.
+Límites: se empieza con una prueba de 5 USD en total. De ahí, hasta 2 USD son para comparar modelos y tamaños, y el resto alcanza para unas 240 imágenes, repartidas en 8 categorías para que cada una se vea con contenido. Cuando el dueño dé la prueba por buena, el límite sube a 20 USD al mes y 0,65 USD al día. Se cambian en el panel. Los textos que escribe GPT para cada imagen se cobran aparte, son una parte pequeña y cuentan dentro del límite.
 
-La primera tarea será una prueba con un tope de 2 USD para comparar modelos, calidades y tamaños (incluido uno mayor a 1024 × 1536) y elegir con precios reales.
+La primera tarea con la API real será una prueba con un tope de 2 USD para comparar modelos, calidades y tamaños (incluido uno mayor a 1024 × 1536) y elegir con precios reales.
 
 Otros costos: dominio, correo para recuperar contraseñas y alojamiento, que al inicio pueden ir en planes gratuitos o baratos. Google Play cobra una inscripción única (25 USD según una fuente no oficial). Apple cobra una cuota anual que falta confirmar.
 
@@ -231,9 +233,9 @@ Primero se construye la base común (tablas, contratos y generador de mentira), 
 
 ## 12. Etapas
 
-1. **Base y prueba de costo.** Estructura, tablas y la prueba con GPT de hasta 2 USD.
+1. **Base.** Estructura, tablas y generador de mentira.
 2. **Web completa con imágenes de muestra.** Ya se puede usar y opinar.
-3. **Bot real.** Se carga la galería inicial y empieza el trabajo diario.
+3. **Bot real.** Prueba de 5 USD: comparación de costos y unas 240 imágenes. Si convence, se carga la galería inicial y empieza el trabajo diario.
 4. **App de Android.** Instalable en un teléfono para probarla.
 5. **Publicación.** Dominio, alojamiento y Google Play. Una cuenta personal nueva de Google Play exige antes una prueba cerrada con 12 personas durante 14 días seguidos.
 6. **iPhone.** Requiere cuenta de Apple y compilar en Mac.
@@ -242,7 +244,6 @@ Para publicar en tiendas hacen falta política de privacidad, términos de uso, 
 
 ## 13. Qué falta del dueño
 
-- Elegir nombre y crear el logo.
-- Aprobar o cambiar el límite de 20 USD al mes.
-- Una clave de la API de OpenAI con saldo. OpenAI puede pedir verificar la organización antes de usar sus modelos de imagen. Hace falta para la prueba de costo y la etapa 3; las pantallas avanzan sin ella.
+- Crear el logo y pasarlo en PNG.
+- Una clave de la API de OpenAI con saldo. OpenAI puede pedir verificar la organización antes de usar sus modelos de imagen. Hace falta para la etapa 3; las pantallas avanzan sin ella.
 - Más adelante, cuentas de dominio, alojamiento y Google Play.
