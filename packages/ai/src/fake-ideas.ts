@@ -21,6 +21,11 @@ const SUBJECTS: Record<string, string[]> = {
   bodas: ['Ramo de novia', 'Altar con flores', 'Mesa de boda', 'Pastel de bodas', 'Invitación de boda', 'Boda en la playa'],
   manualidades: ['Macramé para pared', 'Velas caseras', 'Tarjetas de papel', 'Cerámica pintada', 'Bordado de flores', 'Cesta tejida'],
   autos: ['Auto clásico', 'Auto deportivo', 'Camioneta en la montaña', 'Convertible en la costa', 'Interior de auto', 'Auto eléctrico'],
+  bebidas: ['Té con perlas', 'Limonada rosada', 'Café helado', 'Batido de fresa', 'Jugos en botella', 'Smoothie verde'],
+  flores: ['Ramo de girasoles', 'Tulipanes tejidos', 'Ramo con lazo', 'Margaritas en florero', 'Flores secas', 'Ramo de lavanda'],
+  diseno: ['Afiche tipográfico', 'Etiqueta para frasco', 'Hoja de stickers', 'Menú ilustrado', 'Camiseta estampada', 'Sello redondo'],
+  negocios: ['Barbería moderna', 'Cafetería pequeña', 'Carrito de comida', 'Puesto de jugos', 'Tienda de ropa', 'Florería de barrio'],
+  motos: ['Scooter en la ciudad', 'Moto clásica', 'Moto deportiva', 'Moto en la montaña', 'Casco sobre el asiento', 'Garaje con moto'],
   fantasia: ['Castillo entre nubes', 'Dragón dormido', 'Bosque encantado', 'Puerta a otro mundo', 'Isla flotante', 'Biblioteca mágica'],
 }
 const LOOKS = ['en tonos tierra', 'en verde y crema', 'con luz de mañana', 'en azul profundo', 'con acentos dorados', 'en tonos pastel', 'en blanco y negro', 'con colores vivos', 'de estilo minimalista', 'con luz cálida', 'de estilo rústico', 'con aire retro']

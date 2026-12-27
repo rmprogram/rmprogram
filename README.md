@@ -25,4 +25,16 @@ pnpm dev                  # web en http://localhost:5173
 | `pnpm typecheck` | Revisa los tipos |
 | `pnpm build` | Compila la web |
 
+## App de Android
+
+Usa las mismas pantallas de la web, con Capacitor. El proyecto está en `apps/web/android`.
+
+**APK de prueba desde GitHub.** En Actions abre "APK de prueba", toca "Run workflow" y escribe en `api_url` la dirección pública del servidor, con `https://`. Al terminar, baja el artefacto `apk-de-prueba`, pásalo al teléfono e instálalo. Las corridas automáticas al subir cambios usan una dirección de ejemplo y solo sirven para ver que compila.
+
+**Abrir los enlaces en la app.** Copia la huella que muestra el resumen de la corrida en `ANDROID_CERT_SHA256` del servidor. Cada corrida firma con una clave de depuración nueva: la huella cambia y hay que desinstalar el APK anterior antes de instalar otro. Sin la huella, en el teléfono puedes activarlo a mano en los ajustes de la app, en "Abrir de forma predeterminada". Si los enlaces usan otro dominio que el servidor, define la variable `APP_LINK_HOST` del repositorio.
+
+**Cambiar el ícono.** Reemplaza `apps/web/public/logo.svg` y corre `pnpm app:marca`. Con `pnpm app:marca --fondo "#FFFFFF"` cambias el color detrás del logo. El comando actualiza también el nombre de la app, la pantalla de inicio y la imagen de vista previa de la web. Sube los archivos que cambie.
+
+**En tu máquina** hacen falta Node 24, Java 21 y el SDK de Android: `VITE_API_URL=https://... pnpm --filter @vizora/web app:sync` y luego `./gradlew assembleDebug` en `apps/web/android`.
+
 El nombre, el color y el logo se cambian en `packages/shared/src/brand.ts`.

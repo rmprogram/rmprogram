@@ -1,6 +1,7 @@
 import OpenAI, { toFile } from 'openai'
 import { zodTextFormat } from 'openai/helpers/zod'
 import { z } from 'zod'
+import { briefFor } from './guide.ts'
 import {
   embeddingCost, imageCost, MAX_PROMPT_CHARS, RESERVE_INPUT_TOKENS, reserveTokens, textPrice,
 } from './pricing.ts'
@@ -15,11 +16,15 @@ const BATCH_ENDPOINT = '/v1/images/generations'
 /** Esperas entre reintentos de fallas pasajeras. */
 const DELAYS = [1000, 2000, 4000]
 
-const IDEA_RULES = `Escribes ideas para una galería de imágenes creadas con IA.
-Prohibido: personas reales, marcas, logotipos, personajes con dueño, contenido sexual, violencia y menores en situaciones delicadas.
-Los títulos son cortos y naturales, en español. También en español la descripción, el texto alternativo y las etiquetas (de 3 a 6, en minúsculas).
-"prompt" describe la imagen con detalle: tema, estilo, luz y encuadre, sin texto escrito dentro de la imagen.
-Varía estilo, luz, encuadre y forma. La mayoría en vertical (portrait), algunas cuadradas u horizontales.
+const IDEA_RULES = `Escribes ideas para una galería de inspiración: la gente entra a buscar ideas para su casa, su ropa, sus uñas o su cena, las guarda y las copia.
+Prohibido: personas reales, marcas, logotipos, personajes con dueño, contenido sexual, violencia y menores en situaciones delicadas. Las personas son siempre adultas.
+Cada idea se entiende de un vistazo y se puede hacer en la vida real: di colores, materiales y formas concretas.
+"temas" trae un punto de partida para cada idea: usa uno distinto en cada una y dale un detalle propio. Si hay "tema", todas tratan de eso.
+"foto" dice cómo se ven las imágenes de esta categoría: respétalo en "prompt".
+"prompt" describe la imagen con detalle: tema, lugar, luz, encuadre y texturas. "texto" dice si puede llevar palabras; si no viene, ninguna.
+Si es una foto, debe parecer tomada por una persona en un lugar real: luz natural, objetos con uso, pequeñas imperfecciones, colores naturales y composición sin simetría perfecta. Evita la piel lisa como plástico, el brillo exagerado, los colores saturados, los fondos irreales y las manos con dedos de más.
+Varía luz, encuadre y ambiente. Unas tres de cada cuatro en vertical (portrait), el resto cuadradas u horizontales.
+Los títulos son cortos y naturales, en español, como los escribiría quien busca. También en español la descripción, el texto alternativo y las etiquetas (de 3 a 6, en minúsculas).
 No repitas ni imites los títulos que ya existen.`
 
 const ideasSchema = z.object({ ideas: z.array(ideaSchema) })
@@ -163,13 +168,14 @@ export function createOpenAiProvider(
 
     async writeIdeas({ category, count, topic, avoid }) {
       const { textModel, price, maxOutput } = textSetup(count)
+      const brief = briefFor(category.id, count)
       const response = await call('paid', () => client.responses.create({
         model: textModel,
         instructions: IDEA_RULES,
         input: JSON.stringify({
           pide: `Escribe ${count} ideas`,
           categoria: category.name,
-          ...(topic && { tema: topic.slice(0, 100) }),
+          ...(topic ? { tema: topic.slice(0, 100), ...(brief && { foto: brief.foto, texto: brief.texto }) } : brief),
           yaExisten: avoid.slice(-100).map((title) => title.slice(0, 80)),
         }),
         max_output_tokens: maxOutput,

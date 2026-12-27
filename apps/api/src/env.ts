@@ -10,6 +10,8 @@ const envSchema = z.object({
   WEB_PORT: z.coerce.number().int().default(5173),
   /** Solo detrás de un proxy propio: la dirección de quien llama se toma de x-forwarded-for. */
   TRUST_PROXY: z.string().default('').transform((v) => v === 'true' || v === '1'),
+  /** Huellas SHA-256 del certificado de la app, separadas por comas. Con ellas se abren los enlaces en la app. */
+  ANDROID_CERT_SHA256: z.string().default('').transform((v) => v.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)),
 })
 export type Env = z.infer<typeof envSchema>
 

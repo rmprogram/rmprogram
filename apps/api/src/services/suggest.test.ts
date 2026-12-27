@@ -24,7 +24,7 @@ const suggest = async (q: string) => {
 }
 
 test('salen de categorías, etiquetas y títulos publicados, sin repetirse', async () => {
-  expect(await suggest('FL')).toEqual(['flores', 'Ramo de flores', 'Uñas con flores'])
+  expect(await suggest('FL')).toEqual(['Flores y ramos', 'flores', 'Ramo de flores', 'Uñas con flores'])
   expect(await suggest('una')).toEqual(['Uñas', 'Uñas con flores'])
 })
 

@@ -67,6 +67,10 @@ test('escribe ideas y cobra el texto', async () => {
   const body = create.mock.calls[0]![0]
   expect(body.model).toBe('modelo-texto')
   expect(String(body.instructions)).toMatch(/personas reales[\s\S]*marcas[\s\S]*menores/)
+  expect(JSON.parse(String(body.input))).toMatchObject({ tema: 'luna', foto: expect.stringContaining('mano') })
+  expect(JSON.parse(String(body.input))).not.toHaveProperty('temas')
+  await ai.writeIdeas({ category: { id: 'unas', name: 'Uñas' }, count: 2, avoid: [] })
+  expect(JSON.parse(String(create.mock.calls[1]![0].input)).temas).toHaveLength(2)
   expect(ai.estimateTextUsd(2)).toBeGreaterThanOrEqual((body.max_output_tokens as number) * 10 / 1e6)
 })
 
