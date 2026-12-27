@@ -20,6 +20,8 @@ export function categoryRoutes({ db, storage }: Deps) {
     const cards = await toCards(db, storage, covers.map((r) => r.id), c.get('user')?.id ?? null)
     const byId = new Map(cards.map((card) => [card.id, card]))
     const coverOf = new Map(covers.map((r) => [r.categoryId, byId.get(r.id)]))
-    return c.json({ items: rows.map((r): CategoryItem => ({ ...r, cover: coverOf.get(r.id) ?? null })) })
+    const items = rows.map((r): CategoryItem => ({ ...r, cover: coverOf.get(r.id) ?? null }))
+    // Las que aún no tienen imágenes no se muestran, salvo que la galería entera esté vacía.
+    return c.json({ items: covers.length ? items.filter((item) => item.cover) : items })
   })
 }

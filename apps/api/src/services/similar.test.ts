@@ -61,11 +61,18 @@ test('parecidas de una oculta o inexistente es 404', async () => {
   for (const id of [hidden, 'nada', '%00']) expect((await t.visitor().get(`/images/${id}/similar`)).status).toBe(404)
 })
 
-test('cada categoría activa trae la portada más popular, y si empatan la más reciente', async () => {
+test('una galería nueva muestra todas las categorías activas', async () => {
+  const { items } = categoriesSchema.parse(await (await t.visitor().get('/categories')).json())
+  expect(items).toHaveLength(CATEGORIES.length)
+})
+
+test('cada categoría con imágenes trae la portada más popular, y si empatan la más reciente', async () => {
   const old = new Date('2026-01-01')
   await add('Uña popular', { popularity: 5, createdAt: old })
   await add('Uña nueva', { popularity: 1 })
   await add('Uña oculta', { popularity: 9, status: 'hidden' })
+  await add('Boda oculta', { categoryId: 'bodas', status: 'hidden' })
+  await add('Vestido', { categoryId: 'moda' })
   await add('Auto viejo', { categoryId: 'autos', createdAt: old })
   const recent = await add('Auto nuevo', { categoryId: 'autos' })
   await t.db.update(schema.categories).set({ active: false }).where(eq(schema.categories.id, 'moda'))
@@ -74,9 +81,8 @@ test('cada categoría activa trae la portada más popular, y si empatan la más 
 
   const { items } = categoriesSchema.parse(await (await t.as(user).get('/categories')).json())
   const cover = (id: string) => items.find((c) => c.id === id)?.cover
-  expect(items).toHaveLength(CATEGORIES.length - 1)
-  expect(items[0]!.id).toBe('decoracion')
+  // Ni las apagadas ni las que no tienen nada que mostrar.
+  expect(items.map((i) => i.id)).toEqual(CATEGORIES.map((c) => c.id).filter((id) => id === 'unas' || id === 'autos'))
   expect(cover('unas')?.title).toBe('Uña popular')
   expect(cover('autos')).toMatchObject({ title: 'Auto nuevo', saved: true })
-  expect(cover('bodas')).toBeNull()
 })
