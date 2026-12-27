@@ -150,8 +150,8 @@ const textRule = (guide: Guide) => (guide.conTexto
 /** Categorías que no son fotos: ahí solo cambian los colores. */
 const DRAWN = new Set(['fondos', 'ilustracion', 'arte', 'diseno', 'fantasia'])
 /** Sin esto GPT lleva todo a madera, beige y luz de ventana, y la galería se ve igual de arriba abajo. */
-const LIGHT = ['mañana nublada, luz fría y pareja', 'sol directo de mediodía con sombras marcadas', 'flash directo de celular, de noche', 'anochecer azul con lámparas encendidas', 'interior con luz blanca y limpia', 'contraluz suave', 'sombra fresca al aire libre', 'luces de colores de la ciudad, de noche', 'luz de ventana lateral', 'atardecer dorado']
-const COLOR = ['blanco limpio', 'colores vivos que contrastan', 'tonos pastel', 'negro y tonos oscuros', 'azules y verdes fríos', 'rosas y rojos', 'un solo color en todo', 'neutros claros', 'amarillos y naranjas alegres', 'madera y tonos tierra']
+const LIGHT = ['mañana nublada, luz fría y pareja', 'sol directo de mediodía con sombras marcadas', 'luz de estudio suave y clara', 'anochecer azul con lámparas encendidas', 'interior con luz blanca y limpia', 'contraluz suave', 'sombra fresca al aire libre', 'mañana clara de verano', 'luz de ventana lateral', 'atardecer dorado']
+const COLOR = ['blanco limpio', 'colores vivos que contrastan', 'tonos pastel', 'fondo oscuro con el motivo bien iluminado', 'azules y verdes fríos', 'rosas y rojos', 'un solo color en todo', 'neutros claros', 'amarillos y naranjas alegres', 'madera y tonos tierra']
 
 export type Brief = { foto: string; texto: string; temas: string[]; ambientes: string[] }
 

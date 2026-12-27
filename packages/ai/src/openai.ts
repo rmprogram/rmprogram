@@ -23,7 +23,7 @@ Prohibido: personas reales, marcas, logotipos, personajes con dueño, contenido 
 Cada idea se entiende de un vistazo y se puede hacer en la vida real: di colores, materiales y formas concretas.
 "temas" trae un punto de partida para cada idea: usa uno distinto en cada una y dale un detalle propio. Si hay "tema", todas tratan de eso.
 "foto" dice cómo se ven las imágenes de esta categoría: respétalo en "prompt". Si el "tema" muestra otra cosa, manda el tema y de "foto" toma solo la textura y el encuadre.
-"ambientes" trae la luz y los colores de cada idea, en orden. Síguelos aunque "foto" sugiera otros, salvo que el tema los haga imposibles, y dilo en "prompt".
+"ambientes" trae la luz y los colores de cada idea, en orden. Síguelos aunque "foto" sugiera otros, salvo que el tema los haga imposibles, y dilo en "prompt". El motivo siempre se ve claro y bien iluminado, también de noche.
 Si salen personas, cambia de una idea a otra el tono de piel (de muy clara a muy oscura), la edad y el tipo de pelo, y dilo en "prompt".
 "prompt" describe la imagen con detalle: tema, lugar, luz, encuadre y texturas. "texto" dice si puede llevar palabras; si no viene, ninguna.
 Si es una foto, debe parecer tomada por una persona en un lugar real: luz creíble, objetos con uso, pequeñas imperfecciones, colores naturales y composición sin simetría perfecta. Evita la piel lisa como plástico, el brillo exagerado, los colores saturados, los fondos irreales y las manos con dedos de más.
