@@ -1,4 +1,4 @@
-import { getSettings, schema } from '@vizora/db'
+import { decayPopularity, getSettings, schema } from '@vizora/db'
 import { TRIAL_CATEGORY_IDS } from '@vizora/shared'
 import { and, eq, gte, inArray, or } from 'drizzle-orm'
 import { createJob, runJob, unfinishedBatchJobs, type BotDeps } from './pipeline.ts'
@@ -22,6 +22,7 @@ async function plannedToday(deps: BotDeps): Promise<number> {
 
 /** Recoge lo de días anteriores y envía el lote de hoy. */
 export async function runDaily(deps: BotDeps): Promise<void> {
+  await decayPopularity(deps.db)
   for (const id of await unfinishedBatchJobs(deps.db)) {
     // Uno que falle no debe frenar a los demás ni al de hoy.
     await runJob(deps, id).catch((error: Error) => deps.log?.(`Trabajo ${id}: ${error.message}`))

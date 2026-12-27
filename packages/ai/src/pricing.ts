@@ -1,10 +1,10 @@
 /**
  * Precios en dólares por millón de tokens, y cuánto apartar antes de cada llamada.
- * El de salida de imagen es el del diseño. El de entrada está por confirmar.
+ * El de salida de imagen es el del diseño. El de entrada es el más alto de la tabla de OpenAI, para no quedarse corto.
  */
 const IMAGE_PRICES: Record<string, { input: number; output: number }> = {
-  'gpt-image-2.6-flare': { input: 5, output: 30 },
-  'gpt-image-2.6-sunburst': { input: 5, output: 30 },
+  'gpt-image-2.6-flare': { input: 8, output: 30 },
+  'gpt-image-2.6-sunburst': { input: 8, output: 30 },
 }
 /** El lote cuesta la mitad. */
 export const BATCH_FACTOR = 0.5

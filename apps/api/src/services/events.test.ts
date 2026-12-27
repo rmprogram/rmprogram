@@ -54,7 +54,12 @@ describe('recordEvent', () => {
 
   it('la popularidad pierde la mitad en 14 días', async () => {
     await recordEvent(t.db, { viewerId, kind: 'save', imageId })
-    for (let day = 0; day < 14; day++) await decayPopularity(t.db)
+    for (let day = 1; day <= 14; day++) {
+      const now = new Date(Date.UTC(2030, 0, day))
+      expect(await decayPopularity(t.db, now)).toBe(true)
+      // El bot puede correr varias veces el mismo día.
+      expect(await decayPopularity(t.db, now)).toBe(false)
+    }
     expect(await popularity()).toBeCloseTo(2.5, 6)
   })
 })
