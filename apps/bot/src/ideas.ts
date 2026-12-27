@@ -4,8 +4,8 @@ import { and, cosineDistance, desc, eq, inArray } from 'drizzle-orm'
 import type { Topic } from './topics.ts'
 import type { Wallet } from './wallet.ts'
 
-/** Parecido a partir del cual una idea se considera repetida. */
-export const MAX_SIMILARITY = 0.93
+/** Parecido a partir del cual una idea se considera repetida. Con el modelo real, dos girasoles tejidos dan 0,92 y dos salas distintas 0,86. */
+export const MAX_SIMILARITY = 0.87
 /** Veces que se vuelven a pedir ideas para reemplazar las descartadas. */
 const ROUNDS = 4
 /** Ideas por llamada, para que la respuesta no sea enorme. */

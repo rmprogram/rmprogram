@@ -9,9 +9,10 @@ import { createSnapshots } from './snapshots.ts'
 
 /**
  * Parecido mínimo (coseno) para que una imagen salga por significado. Cada generador da escalas distintas.
- * Son valores de partida: hay que ajustar el de OpenAI con búsquedas reales.
+ * El de OpenAI se midió el 27 de diciembre de 2026 con 240 imágenes y 30 búsquedas: lo que no está en la
+ * galería (perros, guitarra, computadora) llega a 0,35 y lo que sí está empieza en 0,40.
  */
-export const MIN_SIMILARITY: Record<AiProvider['name'], number> = { fake: 0.2, openai: 0.3 }
+export const MIN_SIMILARITY: Record<AiProvider['name'], number> = { fake: 0.2, openai: 0.37 }
 /** Máximo de candidatas que aporta cada una de las dos listas. */
 const CANDIDATES = 500
 /** Constante habitual del rango recíproco. */

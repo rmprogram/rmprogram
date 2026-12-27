@@ -305,3 +305,15 @@ test('una carga grande se manda en varios lotes, uno después de otro', async ()
   expect((await read(id)).status).toBe('done')
   expect(await published()).toHaveLength(5)
 })
+
+test('dos ideas casi iguales no se crean las dos', async () => {
+  // 0,9 es lo que dan con el modelo real "Girasol de crochet" y "Girasol tejido para regalar".
+  const vector = (x: number) => Array.from({ length: 1536 }, (_, i) => (i === 0 ? x : i === 1 ? Math.sqrt(1 - x * x) : 0))
+  const near: Record<string, number[]> = { 'Girasol de crochet': vector(1), 'Girasol tejido': vector(0.9), 'Rosas en papel': vector(0.6) }
+  const { ai } = spyAi({
+    writeIdeas: scripted(...Object.keys(near).map((title) => idea(title))),
+    embed: async (texts) => ({ vectors: texts.map((text) => near[Object.keys(near).find((k) => text.includes(k))!]!), costUsd: 0 }),
+  })
+  await runJob({ ...t.deps, ai }, await job({ requested: 2 }))
+  expect((await published()).map((i) => i.title).sort()).toEqual(['Girasol de crochet', 'Rosas en papel'])
+})

@@ -12,7 +12,8 @@ async function embed(db: Db, ai: AiProvider, text: string): Promise<number[] | n
   // El de mentira no cuesta: apartar saldo solo llenaría la tabla de gasto.
   if (ai.name !== 'openai') return (await ai.embed([text])).vectors[0] ?? null
 
-  const reserved = await reserveSpend(db, { kind: 'embedding', amountUsd: ESTIMATE_USD })
+  // El límite del día es para las imágenes: si el bot ya lo gastó, el buscador debe seguir entendiendo.
+  const reserved = await reserveSpend(db, { kind: 'embedding', amountUsd: ESTIMATE_USD, ignoreDaily: true })
   if (!reserved) return null
   let result
   try {

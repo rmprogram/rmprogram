@@ -19,7 +19,7 @@ const TREND_SHARE = 0.2
 
 export const GUIDES: Record<string, Guide> = {
   unas: {
-    foto: 'Primer plano de una mano relajada que asoma de una manga tejida, piel natural con poros y cutícula real, luz de ventana. Fondo liso gris o crema, o una tela, taza o libro.',
+    foto: 'Primer plano de una mano relajada, piel natural con poros y cutícula real. Cambia la escena: asomando de una manga tejida, con anillos, sosteniendo un vaso, una flor o un celular, sobre tela, o frente a un fondo liso de color.',
     temas: ['francesa fina en uña corta', 'almendradas en tono nude', 'flores pequeñas pintadas a mano', 'rojo cereza brillante', 'efecto perla', 'cortas para el trabajo', 'puntos y líneas minimalistas', 'degradado suave', 'uñas de verano con color', 'uñas de fiesta con brillo discreto', 'café y tonos otoñales', 'uñas de novia', 'remolinos azules y plateados', 'francesa de color en almendra larga', 'efecto ojo de gato', 'juego de uñas postizas ordenado sobre fondo claro'],
     tendencias: ['cuadros escoceses', 'brillo de hada en tonos pastel', 'metal cromado con aire grunge', 'verde musgo'],
   },
@@ -39,7 +39,7 @@ export const GUIDES: Record<string, Guide> = {
     tendencias: ['falda de lentejuelas de día', 'cartera de mostacillas', 'tartán en una sola prenda', 'ropa de montaña con prendas clásicas'],
   },
   decoracion: {
-    foto: 'Habitación real y habitada, a la altura de los ojos, con luz de ventana. Mantas usadas, libros, sombras suaves y algo fuera de lugar. Que quepa en una casa normal.',
+    foto: 'Habitación real y habitada, a la altura de los ojos, con luz de ventana. Mantas usadas, libros, sombras suaves y algo fuera de lugar. Paredes y muebles de distintos colores y estilos, no siempre madera y beige. Que quepa en una casa normal.',
     temas: ['dormitorio pequeño y cálido', 'sala con sofá claro y plantas', 'repisas de cocina ordenadas', 'escritorio en un rincón', 'baño chico con madera', 'recibidor con espejo', 'cuarto con luces suaves', 'pared con cuadros', 'balcón de departamento', 'rincón de lectura', 'mesa de comedor de diario', 'orden con canastos', 'escritorio de noche con luz cálida', 'sala con luz tenue y televisor', 'departamento chico con ventana a la ciudad'],
     tendencias: ['muebles lacados de color intenso', 'lámpara de vidrio soplado', 'lavabo de piedra', 'paredes de revoque crudo', 'toques de hotel en el dormitorio'],
   },
@@ -107,7 +107,7 @@ export const GUIDES: Record<string, Guide> = {
     tendencias: ['boda en el bosque con musgo', 'detalles de cisne y plumas'],
   },
   bebidas: {
-    foto: 'Vaso transparente con capas, hielo y gotas de frío, en la mano o sobre la barra. Luz de día, fondo desenfocado de cafetería o calle. Vasos lisos, sin marca.',
+    foto: 'Vaso transparente con capas, hielo y gotas de frío, en la mano, en una barra, en la playa, en un picnic o frente a un fondo liso de color. Vasos lisos, sin marca.',
     temas: ['té con leche y perlas de tapioca', 'limonada rosada', 'café helado en capas', 'batido de fresa', 'jugos de colores en botellas', 'té verde batido con leche', 'granizado de frutas', 'smoothie verde', 'chocolate caliente', 'limonada con hierbabuena', 'frappé con crema', 'agua de frutas en jarra'],
     tendencias: ['soda con especias', 'bebidas con cítricos poco comunes', 'bebidas en frascos de boticario'],
   },
@@ -129,7 +129,7 @@ export const GUIDES: Record<string, Guide> = {
     tendencias: ['letras gruesas y redondas', 'collage de recortes analógicos'],
   },
   motos: {
-    foto: 'Moto sin marca ni insignias, estacionada en una calle, garaje o mirador, de tres cuartos y a la altura del tanque. Foto de celular bien hecha, con reflejos y algo de polvo.',
+    foto: 'Moto sin marca ni insignias, en una calle, garaje, playa, carretera o mirador. Cambia el ángulo (de lado, de frente, de atrás, detalle), el tipo de moto y su color. Foto de celular bien hecha, con reflejos y algo de polvo.',
     temas: ['scooter negra en la ciudad', 'deportiva azul en el estacionamiento', 'clásica restaurada', 'doble propósito en camino de tierra', 'moto en un mirador', 'casco sobre el asiento', 'detalle del tablero', 'moto de noche con luces de ciudad', 'garaje ordenado', 'scooter blanca frente a una pared'],
   },
   autos: {
@@ -147,17 +147,43 @@ const textRule = (guide: Guide) => (guide.conTexto
   ? 'Puede llevar de una a cinco palabras en español, bien escritas y entre comillas en "prompt". Palabras comunes, nunca el nombre de un negocio que exista.'
   : 'Sin texto escrito dentro de la imagen.')
 
-/** Lo que se le pasa a GPT: cómo se fotografía y un tema distinto por idea. */
-export function briefFor(
-  categoryId: string, count: number, random: () => number = Math.random,
-): { foto: string; texto: string; temas: string[] } | undefined {
-  if (!Object.hasOwn(GUIDES, categoryId)) return undefined
-  const guide = GUIDES[categoryId]!
+/** Categorías que no son fotos: ahí solo cambian los colores. */
+const DRAWN = new Set(['fondos', 'ilustracion', 'arte', 'diseno', 'fantasia'])
+/** Sin esto GPT lleva todo a madera, beige y luz de ventana, y la galería se ve igual de arriba abajo. */
+const LIGHT = ['mañana nublada, luz fría y pareja', 'sol directo de mediodía con sombras marcadas', 'flash directo de celular, de noche', 'anochecer azul con lámparas encendidas', 'interior con luz blanca y limpia', 'contraluz suave', 'sombra fresca al aire libre', 'luces de colores de la ciudad, de noche', 'luz de ventana lateral', 'atardecer dorado']
+const COLOR = ['blanco limpio', 'colores vivos que contrastan', 'tonos pastel', 'negro y tonos oscuros', 'azules y verdes fríos', 'rosas y rojos', 'un solo color en todo', 'neutros claros', 'amarillos y naranjas alegres', 'madera y tonos tierra']
+
+export type Brief = { foto: string; texto: string; temas: string[]; ambientes: string[] }
+
+/**
+ * Lo que se le pasa a GPT: cómo se fotografía, y un tema y un ambiente por idea.
+ * Recuerda los temas ya dados: ninguno vuelve hasta que salgan todos los de su categoría.
+ */
+export function createBriefer(random: () => number = Math.random) {
+  const decks = new Map<string, Record<'temas' | 'tendencias', string[]>>()
   const shuffle = (list: string[]) =>
     list.map((item) => ({ item, k: random() })).sort((a, b) => a.k - b.k).map(({ item }) => item)
-  const steady = shuffle(guide.temas)
-  const rising = shuffle(guide.tendencias ?? [])
-  const temas = Array.from({ length: count }, () =>
-    (random() < TREND_SHARE ? rising.pop() : undefined) ?? steady.pop() ?? rising.pop())
-  return { foto: guide.foto, texto: textRule(guide), temas: temas.filter((t) => t !== undefined) }
+  const cycle = (list: string[], count: number) => {
+    const mixed = shuffle(list)
+    return Array.from({ length: count }, (_, i) => mixed[i % mixed.length]!)
+  }
+
+  return (categoryId: string, count: number): Brief | undefined => {
+    if (!Object.hasOwn(GUIDES, categoryId)) return undefined
+    const guide = GUIDES[categoryId]!
+    const deck = decks.get(categoryId) ?? { temas: [], tendencias: [] }
+    decks.set(categoryId, deck)
+    const temas: string[] = []
+    const draw = (kind: 'temas' | 'tendencias') => {
+      if (!deck[kind].length) deck[kind] = shuffle((guide[kind] ?? []).filter((t) => !temas.includes(t)))
+      return deck[kind].pop()
+    }
+    for (let i = 0; i < count; i++) {
+      const tema = (random() < TREND_SHARE ? draw('tendencias') : undefined) ?? draw('temas') ?? draw('tendencias')
+      if (tema) temas.push(tema)
+    }
+    const colors = cycle(COLOR, count)
+    const ambientes = DRAWN.has(categoryId) ? colors : cycle(LIGHT, count).map((light, i) => `${light}; ${colors[i]}`)
+    return { foto: guide.foto, texto: textRule(guide), temas, ambientes }
+  }
 }
