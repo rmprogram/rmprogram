@@ -1,0 +1,49 @@
+import { X } from 'lucide-react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { Button } from './Button.tsx'
+
+type SheetProps = { title: string; onClose: () => void; children: ReactNode }
+
+/**
+ * Ventana sobre la pantalla actual: sube desde abajo en el celular y se centra en
+ * computadora. `<dialog>` ya encierra el foco, cierra con Escape y lo devuelve al salir.
+ */
+export function Sheet({ title, onClose, children }: SheetProps) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+
+  useEffect(() => {
+    const dialog = ref.current!
+    // Al quitar el diálogo del todo el navegador no devuelve el foco; se hace a mano.
+    const before = document.activeElement as HTMLElement | null
+    dialog.showModal()
+    document.documentElement.style.overflow = 'hidden'
+    return () => {
+      document.documentElement.style.overflow = ''
+      dialog.close()
+      if (before?.isConnected) before.focus({ preventScroll: true })
+    }
+  }, [])
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onCancel={(event) => { event.preventDefault(); onClose() }}
+      // Solo el fondo oscuro es el propio diálogo; el contenido va dentro.
+      onPointerDown={(event) => { if (event.target === event.currentTarget) onClose() }}
+      className="subir m-auto mb-0 w-full max-w-none overscroll-contain rounded-t-3xl bg-elevado text-texto shadow-lg
+        sm:mb-auto sm:max-w-md sm:rounded-3xl"
+    >
+      <div className="max-h-[88dvh] overflow-y-auto px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-7">
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <h2 id={titleId} className="pt-1.5 text-2xl leading-tight font-bold">{title}</h2>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar" className="-mt-0.5 -mr-2">
+            <X aria-hidden className="size-6" />
+          </Button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  )
+}

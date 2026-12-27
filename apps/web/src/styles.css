@@ -1,0 +1,114 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+
+/*
+ * Los cuatro colores --marca-* los pone lib/theme.ts desde brand.
+ * Todo lo demás se deriva de ellos, en claro y en oscuro.
+ */
+:root {
+  color-scheme: light dark;
+  --fondo: var(--marca-papel);
+  --superficie: color-mix(in oklab, var(--marca-tinta) 5%, var(--marca-papel));
+  --superficie-2: color-mix(in oklab, var(--marca-tinta) 10%, var(--marca-papel));
+  --elevado: var(--marca-papel);
+  --linea: color-mix(in oklab, var(--marca-tinta) 12%, var(--marca-papel));
+  --borde-campo: color-mix(in oklab, var(--marca-tinta) 52%, var(--marca-papel));
+  --texto: var(--marca-tinta);
+  --suave: color-mix(in oklab, var(--marca-tinta) 68%, var(--marca-papel));
+  --acento: var(--marca-acento);
+  --sobre-acento: var(--marca-papel);
+  --acento-suave: color-mix(in oklab, var(--marca-acento) 11%, var(--marca-papel));
+  --peligro: #b3261e;
+  --sobre-peligro: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: var(--marca-tinta);
+    --superficie: color-mix(in oklab, var(--marca-papel) 8%, var(--marca-tinta));
+    --superficie-2: color-mix(in oklab, var(--marca-papel) 15%, var(--marca-tinta));
+    --elevado: color-mix(in oklab, var(--marca-papel) 6%, var(--marca-tinta));
+    --linea: color-mix(in oklab, var(--marca-papel) 14%, var(--marca-tinta));
+    --borde-campo: color-mix(in oklab, var(--marca-papel) 50%, var(--marca-tinta));
+    --texto: color-mix(in oklab, var(--marca-papel) 94%, var(--marca-tinta));
+    --suave: color-mix(in oklab, var(--marca-papel) 68%, var(--marca-tinta));
+    --acento: var(--marca-acento-oscuro);
+    --sobre-acento: var(--marca-tinta);
+    --acento-suave: color-mix(in oklab, var(--marca-acento-oscuro) 18%, var(--marca-tinta));
+    --peligro: #ff8a80;
+    --sobre-peligro: var(--marca-tinta);
+  }
+}
+
+@theme inline {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-*: initial;
+  --color-black: #000;
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-elevado: var(--elevado);
+  --color-linea: var(--linea);
+  --color-borde-campo: var(--borde-campo);
+  --color-texto: var(--texto);
+  --color-suave: var(--suave);
+  --color-acento: var(--acento);
+  --color-sobre-acento: var(--sobre-acento);
+  --color-acento-suave: var(--acento-suave);
+  --color-peligro: var(--peligro);
+  --color-sobre-peligro: var(--sobre-peligro);
+  /* No cambian con el modo: van siempre sobre una imagen. */
+  --color-tinta: var(--marca-tinta);
+  --color-papel: var(--marca-papel);
+}
+
+@layer base {
+  html {
+    /* Antes de que cargue la marca, el fondo del sistema evita un destello blanco en modo oscuro. */
+    background: var(--fondo, Canvas);
+    color: var(--texto, CanvasText);
+    font-family: var(--font-sans);
+    scrollbar-gutter: stable;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body { min-height: 100dvh; line-height: 1.5; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
+  button, summary, label:has(input) { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  /* El título recibe el foco al navegar para los lectores de pantalla; no necesita marco. */
+  [tabindex='-1']:focus-visible { outline: none; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+}
+
+@utility sin-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* El foco sobre una imagen se dibuja por dentro: el borde de la tarjeta recorta lo de fuera. */
+@utility foco-interior {
+  &:focus-visible { outline: none; }
+  &:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 3px var(--acento), inset 0 0 0 5px var(--marca-papel);
+  }
+}
+
+@utility pulso { animation: pulso 1.6s ease-in-out infinite; }
+@keyframes pulso { 50% { opacity: 0.55; } }
+
+@utility subir { animation: subir 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes subir { from { opacity: 0; transform: translateY(16px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
