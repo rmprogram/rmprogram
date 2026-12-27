@@ -8,6 +8,7 @@ import { HTTPException } from 'hono/http-exception'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { z } from 'zod'
 import type { Env } from './env.ts'
+import type { Mailer } from './services/mailer.ts'
 import { readSessionUser } from './services/session.ts'
 import { resolveViewer } from './services/viewer.ts'
 
@@ -16,6 +17,8 @@ export type Deps = {
   ai: AiProvider
   storage: Storage
   env: Env
+  /** Sin él, correo en consola (desarrollo) o error en el registro (producción). */
+  mailer?: Mailer
   /** Las pruebas lo reemplazan para simular una sesión. */
   getUser?: (headers: Headers) => Promise<SessionUser | null>
 }

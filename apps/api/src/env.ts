@@ -6,6 +6,10 @@ const envSchema = z.object({
   PUBLIC_URL: z.string().default('').transform((v) => v.replace(/\/$/, '')),
   BETTER_AUTH_SECRET: z.string().min(32).default('solo-para-desarrollo-cambiar-en-produccion'),
   NODE_ENV: z.string().default('development'),
+  /** Puerto de la web en desarrollo: de ahí salen los orígenes y enlaces locales. */
+  WEB_PORT: z.coerce.number().int().default(5173),
+  /** Solo detrás de un proxy propio: la dirección de quien llama se toma de x-forwarded-for. */
+  TRUST_PROXY: z.string().default('').transform((v) => v === 'true' || v === '1'),
 })
 export type Env = z.infer<typeof envSchema>
 
