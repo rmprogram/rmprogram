@@ -29,7 +29,7 @@ function translate(status: number, code = ''): ApiErrorBody {
 }
 
 /** La del socket. Con un proxy de confianza, la última de la lista: es la que añadió él. */
-function clientIp(c: Context<AppEnv>, trustProxy: boolean): string | undefined {
+export function clientIp(c: Context<AppEnv>, trustProxy: boolean): string | undefined {
   const forwarded = trustProxy ? c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim() : undefined
   const { incoming } = (c.env ?? {}) as { incoming?: { socket?: { remoteAddress?: string } } }
   return forwarded || incoming?.socket?.remoteAddress
