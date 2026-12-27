@@ -58,5 +58,7 @@ export function createFakeAi(options: FakeOptions = {}): AiProvider {
     },
     async embed(texts) { return { vectors: texts.map(fakeVector), costUsd: 0 } },
     estimateImageUsd: (mode) => (mode === 'now' ? nowUsd : batchUsd),
+    estimateTextUsd: () => 0,
+    estimateEmbeddingUsd: () => 0,
   }
 }
