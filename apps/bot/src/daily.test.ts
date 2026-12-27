@@ -17,7 +17,7 @@ test('la carga publica 20 repartidas en las categorÃ­as pedidas, sin mirar el lÃ
   await runLoad(t.deps, { count: 20 })
   const rows = await t.db.select().from(schema.images)
   expect(rows).toHaveLength(20)
-  expect(new Set(rows.map((r) => r.categoryId)).size).toBe(8)
+  expect(new Set(rows.map((r) => r.categoryId)).size).toBe(10)
   expect((await jobs())[0]!.status).toBe('done')
 })
 

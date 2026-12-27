@@ -1,5 +1,6 @@
 import { serveStatic } from '@hono/node-server/serve-static'
 import { repoRoot, schema } from '@vizora/db'
+import { previewJpeg, previewSize } from '@vizora/media'
 import { brand } from '@vizora/shared'
 import { and, desc, eq } from 'drizzle-orm'
 import { Hono, type Context } from 'hono'
@@ -49,6 +50,23 @@ export function pageRoutes({ db, storage, env }: Deps, dist = `${repoRoot}apps/w
     }])
   })
 
+  const publishedImage = async (id: string) => (await db.select({
+    title: images.title, description: images.description, alt: images.alt,
+    key: imageFiles.key, width: imageFiles.width, height: imageFiles.height,
+  }).from(images)
+    .innerJoin(categories, eq(categories.id, images.categoryId))
+    .innerJoin(imageFiles, and(eq(imageFiles.imageId, images.id), eq(imageFiles.variant, 'w1080')))
+    .where(and(eq(images.id, id), published())))[0]
+
+  app.get('/i/:id/vista.jpg', async (c) => {
+    const row = await publishedImage(c.req.param('id'))
+    const file = row && await storage.get(row.key)
+    if (!file) return c.notFound()
+    return c.body(new Uint8Array(await previewJpeg(file.data, previewSize(row))), 200, {
+      'content-type': 'image/jpeg', 'cache-control': 'public, max-age=86400',
+    })
+  })
+
   if (!existsSync(`${dist}/index.html`)) return app
   const index = readFileSync(`${dist}/index.html`, 'utf8')
 
@@ -65,13 +83,7 @@ export function pageRoutes({ db, storage, env }: Deps, dist = `${repoRoot}apps/w
     // Una carpeta no tiene índice aquí: con `index: ''` intentaría leerla y `/` fallaría.
     .use('*', serveStatic({ root: relative(process.cwd(), dist) || '.', index: 'sin-indice' }))
     .get('/i/:id', async (c) => {
-      const [row] = await db.select({
-        title: images.title, description: images.description, alt: images.alt,
-        key: imageFiles.key, width: imageFiles.width, height: imageFiles.height, type: imageFiles.mime,
-      }).from(images)
-        .innerJoin(categories, eq(categories.id, images.categoryId))
-        .innerJoin(imageFiles, and(eq(imageFiles.imageId, images.id), eq(imageFiles.variant, 'w1080')))
-        .where(and(eq(images.id, c.req.param('id')), published()))
+      const row = await publishedImage(c.req.param('id'))
       // La web se carga igual y muestra su propio mensaje.
       if (!row) return html(c, brandMeta(c), 404)
       return html(c, {
@@ -79,8 +91,8 @@ export function pageRoutes({ db, storage, env }: Deps, dist = `${repoRoot}apps/w
         description: row.description || brand.description,
         url: origin(c) + c.req.path,
         image: {
-          url: new URL(storage.url(row.key), origin(c)).href,
-          width: row.width, height: row.height, type: row.type, alt: row.alt,
+          url: `${origin(c)}/i/${c.req.param('id')}/vista.jpg`,
+          ...previewSize(row), type: 'image/jpeg', alt: row.alt,
         },
       })
     })

@@ -1,5 +1,5 @@
 import { schema } from '@vizora/db'
-import { categoriesSchema, pageSchema } from '@vizora/shared'
+import { CATEGORIES, categoriesSchema, pageSchema } from '@vizora/shared'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 import { createTestApp, insertImages, insertUser } from '../testing.ts'
@@ -74,7 +74,7 @@ test('cada categoría activa trae la portada más popular, y si empatan la más 
 
   const { items } = categoriesSchema.parse(await (await t.as(user).get('/categories')).json())
   const cover = (id: string) => items.find((c) => c.id === id)?.cover
-  expect(items).toHaveLength(19)
+  expect(items).toHaveLength(CATEGORIES.length - 1)
   expect(items[0]!.id).toBe('decoracion')
   expect(cover('unas')?.title).toBe('Uña popular')
   expect(cover('autos')).toMatchObject({ title: 'Auto nuevo', saved: true })

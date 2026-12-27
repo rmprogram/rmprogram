@@ -113,7 +113,7 @@ test('el enlace compartido trae la vista previa y abre sin cuenta', async ({ pag
     await expect(page.locator(`meta[property="${nombre}"]`)).toHaveAttribute('content', /^\d+$/)
   }
   const foto = await page.locator('meta[property="og:image"]').getAttribute('content')
-  expect(foto).toMatch(/^https?:\/\/.+\/files\/w1080\//)
+  expect(foto).toMatch(/^https?:\/\/.+\/i\/[^/]+\/vista\.jpg$/)
   expect((await page.request.get(foto!)).status()).toBe(200)
   await expect(page.getByRole('heading', { level: 1, name: imagen.title })).toBeVisible()
 

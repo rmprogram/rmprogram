@@ -135,7 +135,7 @@ Trabaja una vez al día, en este orden:
 
 Si una imagen falla se reintenta hasta 3 veces. Si se alcanza el límite del día o del mes, el bot para y el panel lo muestra. Formas: vertical (la mayoría), cuadrada y horizontal, para que las columnas se vean variadas.
 
-Categorías de arranque **(propuesta)**: decoración del hogar, moda, uñas, peinados, maquillaje, tatuajes, comida, postres, fondos de pantalla, paisajes, animales, ilustración, arte, arquitectura, jardines, fiestas, bodas, manualidades, autos y fantasía. Son 20 y se cambian desde el panel.
+Categorías de arranque **(propuesta)**: decoración del hogar, moda, uñas, peinados, maquillaje, tatuajes, comida, postres, fondos de pantalla, paisajes, animales, ilustración, arte, arquitectura, jardines, fiestas, bodas, manualidades, autos, fantasía, bebidas, flores y ramos, diseño gráfico, negocios y locales, y motos. Son 25 y se cambian desde el panel.
 
 ## 7. Costo
 
@@ -153,7 +153,7 @@ Con ese ejemplo como base:
 | Creadas por búsqueda | 6 imágenes al momento | 0,15 USD al día |
 | Total mensual | unas 1.380 imágenes | unos 20 USD |
 
-Límites: se empieza con una prueba de 5 USD en total. De ahí, hasta 2 USD son para comparar modelos y tamaños, y el resto alcanza para unas 240 imágenes, repartidas en 8 categorías para que cada una se vea con contenido. Cuando el dueño dé la prueba por buena, el límite sube a 20 USD al mes y 0,65 USD al día. Se cambian en el panel. Los textos que escribe GPT para cada imagen se cobran aparte, son una parte pequeña y cuentan dentro del límite.
+Límites: se empieza con una prueba de 5 USD en total. De ahí, hasta 2 USD son para comparar modelos y tamaños, y el resto alcanza para unas 240 imágenes, repartidas en 10 categorías para que cada una se vea con contenido. Cuando el dueño dé la prueba por buena, el límite sube a 20 USD al mes y 0,65 USD al día. Se cambian en el panel. Los textos que escribe GPT para cada imagen se cobran aparte, son una parte pequeña y cuentan dentro del límite.
 
 La primera tarea con la API real será una prueba con un tope de 2 USD para comparar modelos, calidades y tamaños (incluido uno mayor a 1024 × 1536) y elegir con precios reales.
 

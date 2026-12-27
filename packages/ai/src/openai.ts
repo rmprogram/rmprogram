@@ -21,7 +21,7 @@ Prohibido: personas reales, marcas, logotipos, personajes con dueño, contenido 
 Cada idea se entiende de un vistazo y se puede hacer en la vida real: di colores, materiales y formas concretas.
 "temas" trae un punto de partida para cada idea: usa uno distinto en cada una y dale un detalle propio. Si hay "tema", todas tratan de eso.
 "foto" dice cómo se ven las imágenes de esta categoría: respétalo en "prompt".
-"prompt" describe la imagen con detalle: tema, lugar, luz, encuadre y texturas, sin texto escrito dentro de la imagen.
+"prompt" describe la imagen con detalle: tema, lugar, luz, encuadre y texturas. "texto" dice si puede llevar palabras; si no viene, ninguna.
 Si es una foto, debe parecer tomada por una persona en un lugar real: luz natural, objetos con uso, pequeñas imperfecciones, colores naturales y composición sin simetría perfecta. Evita la piel lisa como plástico, el brillo exagerado, los colores saturados, los fondos irreales y las manos con dedos de más.
 Varía luz, encuadre y ambiente. Unas tres de cada cuatro en vertical (portrait), el resto cuadradas u horizontales.
 Los títulos son cortos y naturales, en español, como los escribiría quien busca. También en español la descripción, el texto alternativo y las etiquetas (de 3 a 6, en minúsculas).
@@ -175,7 +175,7 @@ export function createOpenAiProvider(
         input: JSON.stringify({
           pide: `Escribe ${count} ideas`,
           categoria: category.name,
-          ...(topic ? { tema: topic.slice(0, 100), ...(brief && { foto: brief.foto }) } : brief),
+          ...(topic ? { tema: topic.slice(0, 100), ...(brief && { foto: brief.foto, texto: brief.texto }) } : brief),
           yaExisten: avoid.slice(-100).map((title) => title.slice(0, 80)),
         }),
         max_output_tokens: maxOutput,

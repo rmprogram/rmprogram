@@ -193,7 +193,7 @@ describe('buildFeed', () => {
   })
 
   it('da páginas completas y sin repetidas hasta agotar una galería de 240', async () => {
-    await gallery()
+    await gallery(12, CATEGORIES.slice(0, 20).map((c) => c.id))
     const id = await viewer()
     for (const imageId of (await feed(id)).ids.slice(0, 5)) {
       await recordEvent(t.db, { viewerId: id, kind: 'save', imageId, now: NOW })

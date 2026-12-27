@@ -21,3 +21,14 @@ test('cerca de una de cada cinco ideas sale de tendencias', () => {
   expect(share).toBeGreaterThan(0.15)
   expect(share).toBeLessThan(0.25)
 })
+
+test('solo diseño y negocios pueden llevar palabras', () => {
+  const allowed = Object.keys(GUIDES).filter((id) => briefFor(id, 1)!.texto.startsWith('Puede'))
+  expect(allowed.sort()).toEqual(['diseno', 'negocios'])
+})
+
+test('ningún tema se repite dentro de su categoría', () => {
+  for (const { temas, tendencias = [] } of Object.values(GUIDES)) {
+    expect(new Set([...temas, ...tendencias]).size).toBe(temas.length + tendencias.length)
+  }
+})

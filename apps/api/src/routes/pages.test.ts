@@ -52,9 +52,9 @@ test('la página de una imagen trae sus etiquetas, con direcciones absolutas y m
   expect(meta(html, 'og:description')).toEqual(['Luz de tarde y madera.'])
   expect(meta(html, 'description')).toEqual(['Luz de tarde y madera.'])
   expect(meta(html, 'og:url')).toEqual([`https://ejemplo.test/i/${shown}`])
-  expect(meta(html, 'og:image')).toEqual([`https://ejemplo.test/files/w1080/${shown}.webp`])
-  expect(meta(html, 'og:image:width')).toEqual(['1080'])
-  expect(meta(html, 'og:image:height')).toEqual(['1620'])
+  expect(meta(html, 'og:image')).toEqual([`https://ejemplo.test/i/${shown}/vista.jpg`])
+  expect(meta(html, 'og:image:width')).toEqual(['800'])
+  expect(meta(html, 'og:image:height')).toEqual(['1200'])
   expect(meta(html, 'twitter:card')).toEqual(['summary_large_image'])
   expect(html.match(/<title>/g)).toHaveLength(1)
   expect(html).toContain(`<title>Dormitorio cálido | ${brand.name}</title>`)
@@ -63,7 +63,7 @@ test('la página de una imagen trae sus etiquetas, con direcciones absolutas y m
 
 test('sin PUBLIC_URL usa el origen de la petición', async () => {
   const html = await (await site().request(`http://local.test:8000/i/${shown}`)).text()
-  expect(meta(html, 'og:image')).toEqual([`http://local.test:8000/files/w1080/${shown}.webp`])
+  expect(meta(html, 'og:image')).toEqual([`http://local.test:8000/i/${shown}/vista.jpg`])
 })
 
 test('un título con código sale escapado', async () => {
@@ -121,4 +121,19 @@ test('assetlinks sale de la configuración y da 404 sin huella', async () => {
     relation: ['delegate_permission/common.handle_all_urls'],
     target: { namespace: 'android_app', package_name: brand.appId, sha256_cert_fingerprints: [print.toUpperCase()] },
   }])
+})
+
+test('la vista previa es un JPEG con las medidas anunciadas, solo de imágenes publicadas', async () => {
+  const { image } = await t.ai.generate({ prompt: 'faro', shape: 'portrait' })
+  for (const id of [shown, hidden, off]) await t.storage.put(`w1080/${id}.webp`, image, 'image/webp')
+  const r = await site().request(`/i/${shown}/vista.jpg`)
+  expect(r.headers.get('content-type')).toBe('image/jpeg')
+  const jpeg = Buffer.from(await r.arrayBuffer())
+  expect([...jpeg.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff])
+  // Alto y ancho del marco SOF del JPEG.
+  const frame = jpeg.findIndex((byte, i) => byte === 0xff && [0xc0, 0xc2].includes(jpeg[i + 1]!))
+  expect([jpeg.readUInt16BE(frame + 7), jpeg.readUInt16BE(frame + 5)]).toEqual([800, 1200])
+  for (const id of [hidden, off, 'no-existe']) {
+    expect((await site().request(`/i/${id}/vista.jpg`)).status).toBe(404)
+  }
 })
