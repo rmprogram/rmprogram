@@ -102,6 +102,42 @@ describe('buildFeed', () => {
     expect(liked.length).toBeGreaterThanOrEqual(14)
   })
 
+  it('un gusto más débil también tiene su parte', async () => {
+    const g = await gallery(40)
+    const id = await viewer()
+    const nails = g.of('unas').slice(0, 12)
+    const cars = g.of('autos').slice(0, 3)
+    for (const imageId of [...nails, ...cars]) await recordEvent(t.db, { viewerId: id, kind: 'save', imageId, now: NOW })
+    await see(id, [...nails, ...cars])
+    for (let seed = 1; seed <= 5; seed++) {
+      const categories = (await feed(id, { random: seeded(seed) })).ids.map((i) => g.categoryOf.get(i)!)
+      const count = (category: string) => categories.filter((c) => c === category).length
+      // Populares y distintas suman a lo más 6, así que el resto sale del reparto por gusto.
+      expect(count('autos')).toBeGreaterThanOrEqual(2)
+      expect(count('unas')).toBeGreaterThan(count('autos'))
+    }
+  })
+
+  it('con tres temas de bienvenida, los tres salen en la primera página', async () => {
+    const g = await gallery()
+    const id = await viewer(['moda', 'arte', 'autos'])
+    for (let seed = 1; seed <= 5; seed++) {
+      const categories = (await feed(id, { random: seeded(seed) })).ids.map((i) => g.categoryOf.get(i)!)
+      for (const topic of ['moda', 'arte', 'autos']) {
+        expect(categories.filter((c) => c === topic).length).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
+  it('lo que un gusto no puede llenar pasa a los demás', async () => {
+    const g = await gallery(20)
+    const id = await viewer(['moda', 'arte'])
+    await see(id, g.of('arte').slice(1))
+    const categories = (await feed(id)).ids.map((i) => g.categoryOf.get(i)!)
+    expect(categories.filter((c) => c === 'arte')).toHaveLength(1)
+    expect(categories.filter((c) => c === 'moda').length).toBeGreaterThanOrEqual(13)
+  })
+
   it('nada visto ni excluido mientras queden nuevas', async () => {
     const g = await gallery(3)
     const id = await viewer(['unas'])

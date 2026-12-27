@@ -10,7 +10,8 @@ export type NewEvent = {
   now?: Date
 }
 
-const OPEN_WINDOW_MS = 60 * 60 * 1000
+const REPEAT_WINDOW_MS = 60 * 60 * 1000
+const ONCE_AN_HOUR: readonly EventKind[] = ['open', 'download', 'share']
 
 /** Suma puntos a los gustos de una persona y a la popularidad de la imagen. */
 export async function recordEvent(
@@ -19,11 +20,11 @@ export async function recordEvent(
   const { events, images } = schema
   const points = EVENT_POINTS[kind]
   await db.transaction(async (tx) => {
-    // Volver a abrir enseguida no dice nada nuevo sobre el gusto.
-    if (kind === 'open' && imageId) {
+    // Repetirlo enseguida no dice nada nuevo sobre el gusto y permitiría inflar la popularidad.
+    if (ONCE_AN_HOUR.includes(kind) && imageId) {
       const [recent] = await tx.select({ id: events.id }).from(events).where(and(
-        eq(events.viewerId, viewerId), eq(events.kind, 'open'), eq(events.imageId, imageId),
-        gt(events.createdAt, new Date(now.getTime() - OPEN_WINDOW_MS)),
+        eq(events.viewerId, viewerId), eq(events.kind, kind), eq(events.imageId, imageId),
+        gt(events.createdAt, new Date(now.getTime() - REPEAT_WINDOW_MS)),
       )).limit(1)
       if (recent) return
     }

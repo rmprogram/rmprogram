@@ -37,6 +37,16 @@ describe('recordEvent', () => {
     expect(await popularity()).toBe(2)
   })
 
+  it.each(['download', 'share'] as const)('repetir %s dentro de una hora no suma', async (kind) => {
+    const at = (minutes: number) => new Date(Date.UTC(2026, 0, 1, 12, minutes))
+    await recordEvent(t.db, { viewerId, kind, imageId, now: at(0) })
+    await recordEvent(t.db, { viewerId, kind, imageId, now: at(59) })
+    expect(await popularity()).toBe(4)
+    await recordEvent(t.db, { viewerId, kind, imageId, now: at(61) })
+    expect(await popularity()).toBe(8)
+    expect(await eventsOf(viewerId)).toHaveLength(2)
+  })
+
   it('acepta una búsqueda sin imagen', async () => {
     await recordEvent(t.db, { viewerId, kind: 'search', categoryId: 'unas' })
     expect((await eventsOf(viewerId))[0]).toMatchObject({ points: 3, categoryId: 'unas', imageId: null })

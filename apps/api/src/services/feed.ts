@@ -12,6 +12,7 @@ export type FeedRequest = {
 }
 
 type Candidate = { id: string; category: string; popularity: number; createdAt: Date; seenAt: Date | null }
+type Scored = { c: Candidate; score: number }
 
 const MAX_RUN = 3
 /** Parte de cada página para populares y para temas distintos (3 de cada 20). */
@@ -85,14 +86,15 @@ async function pickByTaste(
     ...shuffled.slice(0, Math.max(SAMPLE_ANY, size)),
   ])
   const sim = await similarities(db, taste.refs, [...pool].map((c) => c.id))
-  const ranked = [...pool]
+  const scored = [...pool]
     .map((c) => ({ c, score: 0.6 * (sim.get(c.id) ?? 0) + 0.4 * (taste.affinity.get(c.category) ?? 0) + 0.1 * random() }))
     .sort((a, b) => b.score - a.score)
-    .map(({ c }) => c)
+  const ranked = scored.map(({ c }) => c)
 
   const extra = Math.round(size * EXTRA_SHARE)
   const page = new Page(size, oneCategory)
-  const liked = page.take(ranked, size - 2 * extra)
+  const places = size - 2 * extra
+  const liked = page.take(shareByTaste(scored, taste.affinity, places), places)
 
   const top = [...unseen].sort(byPopularity).slice(0, Math.max(20, 4 * extra))
   const popular = page.take(shuffle(top, random), extra)
@@ -106,6 +108,41 @@ async function pickByTaste(
   page.fill([...ranked, ...shuffled])
   const rest = page.items.slice(liked.length + popular.length + different.length)
   return interleave([[...liked, ...rest], popular, different])
+}
+
+/**
+ * Reparte los lugares de gusto en proporción a la afinidad, para que el gusto principal no tape a los demás.
+ * Recibe las candidatas de mayor a menor puntaje.
+ */
+function shareByTaste(scored: Scored[], affinity: Taste['affinity'], places: number): Candidate[] {
+  const queues = new Map<string, Scored[]>()
+  const others: Scored[] = []
+  for (const item of scored) {
+    if (!affinity.get(item.c.category)) others.push(item)
+    else if (queues.has(item.c.category)) queues.get(item.c.category)!.push(item)
+    else queues.set(item.c.category, [item])
+  }
+
+  const shares = [...queues].map(([category, queue]) => ({ weight: affinity.get(category)!, queue, taken: 0 }))
+  for (let i = 0; i < places; i++) {
+    // Sainte-Laguë: el lugar va a quien menos tiene para su afinidad. Las agotadas quedan fuera.
+    const priority = (s: (typeof shares)[number]) => (s.taken < s.queue.length ? s.weight / (2 * s.taken + 1) : 0)
+    const next = shares.reduce<(typeof shares)[number] | undefined>(
+      (best, s) => (priority(s) > (best ? priority(best) : 0) ? s : best), undefined)
+    if (!next) break
+    next.taken++
+  }
+
+  const groups = shares.map((s) => s.queue.slice(0, s.taken))
+  const chosen = others.splice(0, places - groups.reduce((sum, g) => sum + g.length, 0))
+  // Una parecida de otra categoría entra si puntúa más que la última del grupo más grande.
+  for (const item of others) {
+    const largest = groups.reduce<Scored[]>((a, b) => (b.length > a.length ? b : a), [])
+    if (largest.length < 2 || item.score <= largest.at(-1)!.score) break
+    largest.pop()
+    chosen.push(item)
+  }
+  return [...groups.flat(), ...chosen].sort((a, b) => b.score - a.score).map(({ c }) => c)
 }
 
 /** Sin historial ni temas: populares y recientes de muchas categorías. */
