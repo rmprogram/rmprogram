@@ -1,5 +1,6 @@
 import { schema, type DbOrTx } from '@vizora/db'
 import { EVENT_POINTS, type EventKind } from '@vizora/shared'
+import { and, eq, gt, inArray, sql } from 'drizzle-orm'
 
 export type NewEvent = {
   viewerId: string
@@ -9,9 +10,37 @@ export type NewEvent = {
   now?: Date
 }
 
-/** Suma puntos a los gustos de una persona. */
-export async function recordEvent(db: DbOrTx, { viewerId, kind, imageId, categoryId, now }: NewEvent): Promise<void> {
-  await db.insert(schema.events).values({
-    viewerId, kind, imageId, categoryId, points: EVENT_POINTS[kind], ...(now && { createdAt: now }),
+const OPEN_WINDOW_MS = 60 * 60 * 1000
+
+/** Suma puntos a los gustos de una persona y a la popularidad de la imagen. */
+export async function recordEvent(
+  db: DbOrTx, { viewerId, kind, imageId, categoryId, now = new Date() }: NewEvent,
+): Promise<void> {
+  const { events, images } = schema
+  const points = EVENT_POINTS[kind]
+  await db.transaction(async (tx) => {
+    // Volver a abrir enseguida no dice nada nuevo sobre el gusto.
+    if (kind === 'open' && imageId) {
+      const [recent] = await tx.select({ id: events.id }).from(events).where(and(
+        eq(events.viewerId, viewerId), eq(events.kind, 'open'), eq(events.imageId, imageId),
+        gt(events.createdAt, new Date(now.getTime() - OPEN_WINDOW_MS)),
+      )).limit(1)
+      if (recent) return
+    }
+    await tx.insert(events).values({ viewerId, kind, imageId, categoryId, points, createdAt: now })
+    if (imageId) {
+      await tx.update(images).set({ popularity: sql`${images.popularity} + ${points}` }).where(eq(images.id, imageId))
+    }
   })
+}
+
+/** Anota lo que la persona ya vio. Ignora identificadores que no existan. */
+export async function recordImpressions(
+  db: DbOrTx, viewerId: string, imageIds: string[], now = new Date(),
+): Promise<void> {
+  const { impressions, images } = schema
+  const known = await db.select({ imageId: images.id }).from(images).where(inArray(images.id, imageIds))
+  if (!known.length) return
+  await db.insert(impressions).values(known.map(({ imageId }) => ({ viewerId, imageId, seenAt: now })))
+    .onConflictDoUpdate({ target: [impressions.viewerId, impressions.imageId], set: { seenAt: now } })
 }
