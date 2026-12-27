@@ -1,0 +1,11 @@
+node_modules/
+dist/
+var/
+.env
+.env.*
+!.env.example
+*.log
+test-results/
+playwright-report/
+.superpowers/
+.worktrees/

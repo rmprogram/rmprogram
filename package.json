@@ -1,0 +1,29 @@
+{
+  "name": "vizora",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "bash scripts/dev-db.sh && pnpm db:migrate",
+    "dev": "concurrently -k -n api,web,bot -c green,blue,magenta \"pnpm --filter @vizora/api dev\" \"pnpm --filter @vizora/web dev\" \"pnpm --filter @vizora/bot worker\"",
+    "db:generate": "pnpm --filter @vizora/db generate",
+    "db:migrate": "pnpm --filter @vizora/db migrate",
+    "bot": "tsx apps/bot/src/cli.ts",
+    "owner:grant": "tsx apps/api/src/cli/grant-owner.ts",
+    "test": "vitest run",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "build": "pnpm --filter @vizora/web build",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.8",
+    "concurrently": "^10.1.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

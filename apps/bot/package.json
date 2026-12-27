@@ -1,0 +1,21 @@
+{
+  "name": "@vizora/bot",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "worker": "tsx src/cli.ts worker"
+  },
+  "dependencies": {
+    "@vizora/ai": "workspace:*",
+    "@vizora/db": "workspace:*",
+    "@vizora/media": "workspace:*",
+    "@vizora/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "sharp": "^0.35.6"
+  }
+}
