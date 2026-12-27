@@ -1,0 +1,85 @@
+/** Contratos del panel del dueño. */
+import { z } from 'zod'
+import type { ReportReason } from './schemas.ts'
+
+export const MAX_LIMIT_USD = 500
+export const ADMIN_PAGE_SIZE = 24
+export const MAX_CATEGORY_NAME = 40
+
+const limit = z.number().min(0).max(MAX_LIMIT_USD)
+export const settingsInputSchema = z.object({ monthlyLimitUsd: limit, dailyLimitUsd: limit, botPaused: z.boolean() })
+  .partial().refine((v) => Object.keys(v).length > 0)
+
+export const imageStatusSchema = z.enum(['published', 'hidden', 'rejected'])
+export type ImageStatus = z.infer<typeof imageStatusSchema>
+export const adminImagesQuerySchema = z.object({
+  status: imageStatusSchema.optional(),
+  category: z.string().max(60).optional(),
+  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(60).default(ADMIN_PAGE_SIZE),
+})
+export const adminImageInputSchema = z.object({ status: imageStatusSchema.exclude(['rejected']) })
+export const resolveInputSchema = z.object({ action: z.enum(['keep', 'hide']) })
+
+const categoryName = z.string().trim().min(1).max(MAX_CATEGORY_NAME)
+export const categoryInputSchema = z.object({ name: categoryName })
+export const categoryPatchSchema = z.object({
+  name: categoryName,
+  active: z.boolean(),
+  /** Lugar en la lista, contando desde 0. */
+  position: z.number().int().min(0),
+}).partial().refine((v) => Object.keys(v).length > 0)
+
+export type AdminSettings = { monthlyLimitUsd: number; dailyLimitUsd: number; botPaused: boolean }
+/** Lo apartado es para llamadas en marcha; lo confirmado ya se cobró. */
+export type SpendSplit = { settledUsd: number; reservedUsd: number }
+export type BotStop = 'paused' | 'zero' | 'month' | 'day'
+export type JobKind = 'daily' | 'search' | 'load' | 'compare'
+export type JobStatus = 'pending' | 'running' | 'waiting_batch' | 'done' | 'failed' | 'rejected' | 'budget'
+
+export type AdminJob = {
+  id: string
+  kind: JobKind
+  status: JobStatus
+  /** Texto buscado, o las categorías de una carga. Nunca quién lo pidió. */
+  query: string | null
+  requested: number
+  published: number
+  costUsd: number
+  error: string | null
+  createdAt: string
+}
+export type AdminCategory = { id: string; name: string; active: boolean; published: number; hidden: number }
+export type AdminSummary = {
+  settings: AdminSettings
+  spend: { today: SpendSplit; month: SpendSplit }
+  stopped: BotStop | null
+  jobs: AdminJob[]
+  categories: AdminCategory[]
+  openReports: number
+}
+
+export type AdminImage = {
+  id: string
+  title: string
+  alt: string
+  color: string
+  thumb: string
+  status: ImageStatus
+  category: { id: string; name: string }
+  costUsd: number
+  createdAt: string
+}
+export type AdminImages = { items: AdminImage[]; total: number; nextOffset: number | null }
+
+export type AdminReport = {
+  imageId: string
+  title: string
+  alt: string
+  color: string
+  thumb: string
+  status: ImageStatus
+  total: number
+  reasons: { reason: ReportReason; count: number }[]
+}
+export type AdminReports = { items: AdminReport[] }
