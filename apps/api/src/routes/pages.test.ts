@@ -1,0 +1,124 @@
+import { schema } from '@vizora/db'
+import { brand } from '@vizora/shared'
+import { eq } from 'drizzle-orm'
+import { Hono } from 'hono'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, expect, test } from 'vitest'
+import { readEnv } from '../env.ts'
+import { createTestApp, insertImages } from '../testing.ts'
+import { pageRoutes } from './pages.ts'
+
+let t: Awaited<ReturnType<typeof createTestApp>>
+let dist: string
+let shown: string
+let tricky: string
+let hidden: string
+let off: string
+
+beforeAll(async () => {
+  t = await createTestApp()
+  // La misma plantilla que compila la web.
+  const template = await readFile(new URL('../../../web/index.html', import.meta.url), 'utf8')
+  dist = await mkdtemp(join(tmpdir(), 'vizora-dist-'))
+  await writeFile(join(dist, 'index.html'), template
+    .replaceAll('%MARCA_NOMBRE%', brand.name).replaceAll('%MARCA_LEMA%', brand.tagline)
+    .replaceAll('%MARCA_DESCRIPCION%', brand.description).replaceAll('%MARCA_LOGO%', brand.logo))
+  await writeFile(join(dist, 'logo.svg'), '<svg/>')
+  ;[shown, tricky, hidden, off] = await insertImages(t.db, [
+    { title: 'Dormitorio cálido', description: 'Luz de tarde y madera.', categoryId: 'autos' },
+    { title: '"><script>alert(1)</script> $& $1', description: "' onload='x", categoryId: 'autos' },
+    { title: 'Oculta secreta', categoryId: 'autos', status: 'hidden' },
+    { title: 'Apagada', categoryId: 'unas' },
+  ]) as [string, string, string, string]
+  await t.db.update(schema.categories).set({ active: false }).where(eq(schema.categories.id, 'unas'))
+  await t.db.update(schema.imageFiles).set({ width: 1080, height: 1620 }).where(eq(schema.imageFiles.variant, 'w1080'))
+})
+afterAll(async () => {
+  await t.close()
+  await rm(dist, { recursive: true, force: true })
+})
+
+const site = (env: Record<string, string> = {}) => new Hono().route('/', pageRoutes({ ...t, env: readEnv(env) }, dist))
+const meta = (html: string, key: string) =>
+  [...html.matchAll(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`, 'g'))].map((m) => m[1])
+
+test('la página de una imagen trae sus etiquetas, con direcciones absolutas y medidas reales', async () => {
+  const r = await site({ PUBLIC_URL: 'https://ejemplo.test/' }).request(`/i/${shown}`)
+  expect(r.status).toBe(200)
+  const html = await r.text()
+  expect(meta(html, 'og:title')).toEqual(['Dormitorio cálido'])
+  expect(meta(html, 'og:description')).toEqual(['Luz de tarde y madera.'])
+  expect(meta(html, 'description')).toEqual(['Luz de tarde y madera.'])
+  expect(meta(html, 'og:url')).toEqual([`https://ejemplo.test/i/${shown}`])
+  expect(meta(html, 'og:image')).toEqual([`https://ejemplo.test/files/w1080/${shown}.webp`])
+  expect(meta(html, 'og:image:width')).toEqual(['1080'])
+  expect(meta(html, 'og:image:height')).toEqual(['1620'])
+  expect(meta(html, 'twitter:card')).toEqual(['summary_large_image'])
+  expect(html.match(/<title>/g)).toHaveLength(1)
+  expect(html).toContain(`<title>Dormitorio cálido | ${brand.name}</title>`)
+  expect(html).not.toContain('<!--META-->')
+})
+
+test('sin PUBLIC_URL usa el origen de la petición', async () => {
+  const html = await (await site().request(`http://local.test:8000/i/${shown}`)).text()
+  expect(meta(html, 'og:image')).toEqual([`http://local.test:8000/files/w1080/${shown}.webp`])
+})
+
+test('un título con código sale escapado', async () => {
+  const html = await (await site().request(`/i/${tricky}`)).text()
+  expect(html).not.toContain('<script>alert')
+  expect(meta(html, 'og:title')).toEqual(['&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt; $&amp; $1'])
+  expect(meta(html, 'og:description')).toEqual(['&#39; onload=&#39;x'])
+})
+
+test('oculta, apagada o inexistente: 404 con la web cargada y sin datos de la imagen', async () => {
+  for (const id of [hidden, off, 'no-existe']) {
+    const r = await site().request(`/i/${id}`)
+    expect(r.status).toBe(404)
+    const html = await r.text()
+    expect(html).toContain('<div id="root">')
+    expect(html).not.toContain('Oculta secreta')
+    expect(meta(html, 'og:title')).toEqual([`${brand.name}: ${brand.tagline}`])
+  }
+})
+
+test('las demás páginas llevan las etiquetas de la marca', async () => {
+  for (const path of ['/', '/buscar', '/cualquier/cosa']) {
+    const r = await site({ PUBLIC_URL: 'https://ejemplo.test' }).request(path)
+    expect(r.status).toBe(200)
+    const html = await r.text()
+    expect(meta(html, 'og:title')).toEqual([`${brand.name}: ${brand.tagline}`])
+    expect(meta(html, 'og:image')).toEqual(['https://ejemplo.test/og.png'])
+    expect(meta(html, 'description')).toEqual([brand.description])
+    expect(html.match(/<title>/g)).toHaveLength(1)
+  }
+  expect(await (await site().request('/logo.svg')).text()).toBe('<svg/>')
+})
+
+test('sitemap.xml lista solo las publicadas de categorías activas', async () => {
+  const r = await site({ PUBLIC_URL: 'https://ejemplo.test' }).request('/sitemap.xml')
+  expect(r.headers.get('content-type')).toContain('xml')
+  const urls = [...(await r.text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])
+  expect(urls.filter((u) => u!.includes('/i/')).sort()).toEqual([shown, tricky].map((id) => `https://ejemplo.test/i/${id}`).sort())
+  expect(urls).toContain('https://ejemplo.test/')
+})
+
+test('robots.txt apunta al sitemap y deja ver las fotos', async () => {
+  const text = await (await site({ PUBLIC_URL: 'https://ejemplo.test' }).request('/robots.txt')).text()
+  expect(text).toContain('Sitemap: https://ejemplo.test/sitemap.xml')
+  expect(text).toContain('Disallow: /api/')
+  expect(text).not.toContain('Disallow: /files')
+})
+
+test('assetlinks sale de la configuración y da 404 sin huella', async () => {
+  expect((await site().request('/.well-known/assetlinks.json')).status).toBe(404)
+  const print = Array.from({ length: 32 }, () => 'ab').join(':')
+  const r = await site({ ANDROID_CERT_SHA256: ` ${print} ` }).request('/.well-known/assetlinks.json')
+  expect(r.status).toBe(200)
+  expect(await r.json()).toEqual([{
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: { namespace: 'android_app', package_name: brand.appId, sha256_cert_fingerprints: [print.toUpperCase()] },
+  }])
+})

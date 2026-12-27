@@ -49,7 +49,7 @@ export function createApp(deps: Deps) {
   app.use(cors({
     origin: APP_ORIGINS, credentials: true,
     allowHeaders: ['content-type', 'authorization', VIEWER_HEADER],
-    exposeHeaders: [VIEWER_HEADER, 'set-auth-token'],
+    exposeHeaders: [VIEWER_HEADER, 'set-auth-token', 'content-disposition'],
   }))
   app.onError((error, c) => {
     if (error instanceof ApiError) return c.json(body(error.code, error.message), error.status)
