@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { RequestError } from './http.ts'
 import { createImpressions } from './impressions.ts'
+
+const offline = () => new RequestError(0, 'sin-conexion', 'No hay conexión.')
 
 beforeEach(() => { vi.useFakeTimers() })
 afterEach(() => { vi.useRealTimers() })
@@ -38,13 +41,36 @@ test('manda como mucho 100 por envío', async () => {
 })
 
 test('sin conexión las conserva para el siguiente envío', async () => {
-  const send = vi.fn<(ids: string[]) => Promise<void>>().mockRejectedValueOnce(new Error('sin red')).mockResolvedValue()
+  const send = vi.fn<(ids: string[]) => Promise<void>>().mockRejectedValueOnce(offline()).mockResolvedValue()
   const seen = createImpressions(send)
   seen.enter('a')
   vi.advanceTimersByTime(1000)
   await seen.flush()
   await seen.flush()
   expect(send.mock.calls.map(([ids]) => ids)).toEqual([['a'], ['a']])
+})
+
+test('si el servidor las rechaza no insiste', async () => {
+  const send = vi.fn<(ids: string[]) => Promise<void>>().mockRejectedValue(new RequestError(500, 'error', 'Algo falló.'))
+  const seen = createImpressions(send)
+  seen.enter('a')
+  vi.advanceTimersByTime(1000)
+  await seen.flush()
+  await seen.flush()
+  expect(send).toHaveBeenCalledTimes(1)
+})
+
+test('tras mucho tiempo sin conexión guarda solo las 500 más recientes', async () => {
+  const send = vi.fn<(ids: string[]) => Promise<void>>().mockRejectedValue(offline())
+  const seen = createImpressions(send)
+  for (let i = 0; i < 620; i++) seen.enter(String(i))
+  vi.advanceTimersByTime(1000)
+  await seen.flush()
+  send.mockReset().mockResolvedValue()
+  await seen.flush()
+  const sent = send.mock.calls.flatMap(([ids]) => ids)
+  expect(sent).toHaveLength(500)
+  expect(sent.at(-1)).toBe('619')
 })
 
 test('al ocultar la página no cuenta lo que estaba a medias y avisa que el envío debe sobrevivir', async () => {

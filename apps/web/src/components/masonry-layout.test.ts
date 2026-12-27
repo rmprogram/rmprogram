@@ -10,7 +10,8 @@ describe('columnas según el ancho', () => {
     expect(columnsFor(320)).toBe(2)
     expect(columnsFor(390)).toBe(2)
     expect(columnsFor(768)).toBe(3)
-    expect(columnsFor(1024)).toBe(4)
+    // Una ventana de 1024 con márgenes y barra de scroll.
+    expect(columnsFor(960)).toBe(4)
     expect(columnsFor(1440)).toBe(5)
     expect(columnsFor(1920)).toBe(7)
     expect(columnsFor(3840)).toBe(7)

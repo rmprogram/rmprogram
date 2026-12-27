@@ -7,7 +7,7 @@ const MIN_COLUMN = 236
 export function columnsFor(width: number): number {
   if (width < 640) return 2
   const fit = Math.floor(width / (MIN_COLUMN + 16))
-  return Math.min(7, Math.max(width < 1000 ? 3 : 4, fit))
+  return Math.min(7, Math.max(width < 900 ? 3 : 4, fit))
 }
 
 /**

@@ -50,6 +50,7 @@ export function PrivacyPage() {
       </p>
       <p>
         Si no tienes cuenta, borra los datos de este sitio en tu navegador. Empezarás de cero con otro identificador.
+        Lo que ya guardamos con el anterior se queda, sin tu nombre ni tu correo.
       </p>
 
       <h2>Edad mínima</h2>

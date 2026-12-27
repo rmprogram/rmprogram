@@ -4,6 +4,7 @@ import { isOffline } from './http.ts'
 const VISIBLE_MS = 1000
 const FLUSH_MS = 4000
 const MAX_BATCH = 100
+const MAX_QUEUE = 500
 
 type Send = (ids: string[], keepalive: boolean) => Promise<void>
 
@@ -26,8 +27,10 @@ export function createImpressions(send: Send) {
     queue = []
     for (let i = 0; i < ids.length; i += MAX_BATCH) {
       const batch = ids.slice(i, i + MAX_BATCH)
-      // Lo que no llegó espera al siguiente envío.
-      await send(batch, keepalive).catch(() => { queue.push(...batch) })
+      await send(batch, keepalive).catch((error: unknown) => {
+        // Sin red esperan al siguiente envío. Si el servidor las rechazó, repetirlas daría lo mismo.
+        if (isOffline(error)) queue = [...queue, ...batch].slice(-MAX_QUEUE)
+      })
     }
   }
 
@@ -52,12 +55,7 @@ export function createImpressions(send: Send) {
   }
 }
 
-export const impressions = createImpressions((ids, keepalive) => (
-  api.impressions(ids, keepalive).catch((error: unknown) => {
-    // Si el servidor las rechazó, repetirlas daría lo mismo.
-    if (isOffline(error)) throw error
-  })
-))
+export const impressions = createImpressions((ids, keepalive) => api.impressions(ids, keepalive))
 
 let observer: IntersectionObserver | undefined
 

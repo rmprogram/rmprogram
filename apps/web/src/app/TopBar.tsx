@@ -8,17 +8,17 @@ import { useHomeTap } from '../features/home/home-tap.ts'
 import { SearchBox } from '../features/search/SearchBox.tsx'
 
 const textLink = ({ isActive }: { isActive: boolean }) => cx(
-  'inline-flex h-11 items-center rounded-xl px-4 font-semibold transition-colors duration-150',
+  'inline-flex h-11 items-center rounded-xl px-3 font-semibold transition-colors lg:px-4 duration-150',
   isActive ? 'bg-acento-suave text-acento' : 'hover:bg-superficie',
 )
 
 function AccountLinks() {
   const { data: me } = useMe()
-  if (!me) return <span className="w-52" />
+  if (!me) return <span className="w-32 lg:w-52" />
   if (!me.user) {
     return (
       <>
-        <Link to="/entrar" className={buttonClass('ghost')}>Entrar</Link>
+        <Link to="/entrar" className={buttonClass('ghost', 'md', 'hidden lg:inline-flex')}>Entrar</Link>
         <Link to="/registro" className={buttonClass('primary')}>Crear cuenta</Link>
       </>
     )
@@ -39,14 +39,14 @@ function DesktopBar() {
   return (
     <header className="sticky top-0 z-30 hidden bg-fondo md:block">
       <div className="flex h-[76px] items-center gap-2 px-6">
-        <Link to="/" onClick={onHomeTap} className="mr-3 rounded-xl">
+        <Link to="/" onClick={onHomeTap} className="-ml-1 flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl lg:mr-3 lg:ml-0">
           <Logo withName className="[&>span]:hidden lg:[&>span]:inline" />
         </Link>
         <nav aria-label="Principal" className="flex">
           <NavLink to="/" end onClick={onHomeTap} className={textLink}>Inicio</NavLink>
           <NavLink to="/buscar" className={({ isActive }) => textLink({ isActive: isActive && !params.get('q') })}>Categorías</NavLink>
         </nav>
-        <SearchBox className="mx-3 min-w-0 flex-1" />
+        <SearchBox className="mx-1 min-w-0 flex-1 lg:mx-3" />
         <NavLink
           to="/favoritos"
           aria-label="Favoritos"
@@ -65,7 +65,7 @@ function DesktopBar() {
 function MobileBar() {
   return (
     <header className="relative z-30 flex items-center gap-3 px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-1.5 md:hidden">
-      <Link to="/" className="rounded-xl"><Logo /></Link>
+      <Link to="/" className="-mx-1 grid size-11 shrink-0 place-items-center rounded-xl"><Logo className="flex" /></Link>
       <SearchBox className="min-w-0 flex-1" />
     </header>
   )

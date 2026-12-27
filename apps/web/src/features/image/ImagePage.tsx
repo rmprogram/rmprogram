@@ -50,12 +50,12 @@ function OpenImage({ id }: { id: string }) {
 
   return (
     <>
-      <article className="md:relative md:mx-auto md:max-w-6xl md:px-20 md:pt-3">
-        <div className="sticky top-[env(safe-area-inset-top)] z-20 flex h-14 items-center justify-between bg-fondo px-1 md:absolute md:top-3 md:left-4 md:h-auto md:px-0">
+      <article className="mx-auto sm:max-w-xl lg:relative lg:max-w-6xl lg:px-20 lg:pt-3">
+        <div className="sticky top-[env(safe-area-inset-top)] z-20 flex h-14 items-center justify-between bg-fondo px-1 md:top-[76px] lg:absolute lg:top-3 lg:left-4 lg:h-auto lg:px-0">
           <BackButton />
-          <span className="md:hidden">{image && <ImageMenu image={image} />}</span>
+          <span className="lg:hidden">{image && <ImageMenu image={image} />}</span>
         </div>
-        <div className="md:flex md:min-h-112 md:rounded-[1.75rem] md:border md:border-linea md:p-4">
+        <div className="lg:flex lg:min-h-112 lg:rounded-[1.75rem] lg:border lg:border-linea lg:p-4">
           <Picture image={image} />
           <Info image={image} detail={query.data} />
         </div>
@@ -79,11 +79,11 @@ function BackButton() {
 
 function Picture({ image }: { image?: ImageCard }) {
   const [ready, setReady] = useState(false)
-  if (!image) return <div aria-hidden className="pulso mx-2 aspect-2/3 rounded-2xl bg-superficie md:mx-0 md:w-96" />
+  if (!image) return <div aria-hidden className="pulso mx-2 aspect-2/3 rounded-2xl bg-superficie lg:mx-0 lg:w-96" />
   const ratio = image.width / image.height
   return (
     <div
-      className="relative mx-2 overflow-hidden rounded-2xl md:mx-0 md:w-[min(56%,calc((100dvh-9.5rem)*var(--forma)))] md:shrink-0 md:self-start"
+      className="relative mx-2 overflow-hidden rounded-2xl lg:mx-0 lg:w-[min(48%,calc((100dvh-9.5rem)*var(--forma)))] xl:w-[min(54%,calc((100dvh-9.5rem)*var(--forma)))] lg:shrink-0 lg:self-start"
       style={{ aspectRatio: ratio, backgroundColor: image.color, '--forma': ratio } as CSSProperties}
     >
       {/* La copia que ya se vio en la tarjeta, mientras llega la nítida. */}
@@ -91,7 +91,7 @@ function Picture({ image }: { image?: ImageCard }) {
       <img
         src={mediaUrl(image.src.w1080)}
         srcSet={srcSet(image)}
-        sizes="(min-width: 768px) 620px, 100vw"
+        sizes="(min-width: 1024px) 560px, (min-width: 640px) 576px, 100vw"
         alt={image.alt}
         width={image.width}
         height={image.height}
@@ -106,20 +106,22 @@ function Picture({ image }: { image?: ImageCard }) {
 
 function Info({ image, detail }: { image?: ImageCard; detail?: ImageDetail }) {
   return (
-    <div className="min-w-0 px-3 pt-4 md:max-w-xl md:flex-1 md:px-7 md:pt-3 md:pb-2">
-      <h1 tabIndex={-1} className="text-2xl leading-tight font-bold wrap-anywhere md:text-[2.125rem]">
-        {image?.title ?? <span className="pulso block h-8 w-3/4 rounded-lg bg-superficie"><span className="sr-only">Cargando imagen</span></span>}
-      </h1>
-      <div className="flex gap-2 pt-4 md:items-center md:pt-6">
+    <div className="min-w-0 px-3 pt-4 lg:max-w-xl lg:flex-1 lg:px-5 lg:pt-3 xl:px-7 lg:pb-2">
+      <div className="flex items-start justify-between gap-3">
+        <h1 tabIndex={-1} className="min-w-0 flex-1 text-2xl leading-tight font-bold wrap-anywhere lg:text-[2.125rem]">
+          {image?.title ?? <span className="pulso block h-8 w-3/4 rounded-lg bg-superficie"><span className="sr-only">Cargando imagen</span></span>}
+        </h1>
+        <span className="-mr-2 hidden lg:block">{image && <ImageMenu image={image} />}</span>
+      </div>
+      <div className="flex flex-wrap gap-2 pt-4 lg:pt-6">
         {image && <SaveButton card={image} className="flex-1" />}
         {detail
           ? <ShareActions image={detail} />
           : <span aria-hidden className="pulso h-12 flex-[1.4] rounded-xl bg-superficie" />}
-        <span className="hidden md:block">{image && <ImageMenu image={image} />}</span>
       </div>
-      {detail?.description && <p className="mt-5 text-suave md:mt-6">{detail.description}</p>}
+      {detail?.description && <p className="mt-5 text-suave lg:mt-6">{detail.description}</p>}
       {detail && (
-        <ul aria-label="Temas" className="mt-4 flex flex-wrap gap-x-1 gap-y-1 md:mt-5">
+        <ul aria-label="Temas" className="mt-4 flex flex-wrap gap-x-1 gap-y-1 lg:mt-5">
           <li>
             <Link to={`/buscar?categoria=${encodeURIComponent(detail.category.id)}`} className={buttonClass('soft', 'md', 'mr-1 px-3.5')}>
               {detail.category.name}

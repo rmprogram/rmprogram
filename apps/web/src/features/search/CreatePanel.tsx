@@ -20,7 +20,7 @@ export function CreatePanel({ q, empty }: { q: string; empty: boolean }) {
   if (status === 'done' && creation?.items.length) {
     return (
       <section aria-labelledby="creadas" className="mb-6">
-        <h2 id="creadas" className="mb-3 px-1 text-lg font-bold md:px-0" role="status">Listas. Las creamos para ti</h2>
+        <h2 id="creadas" className="mb-3 px-1 text-lg font-bold md:px-0" role="status">Tus imágenes están listas</h2>
         <Masonry items={creation.items} label="Recién creadas" />
         {!empty && <h2 className="mt-8 mb-3 px-1 text-lg font-bold md:px-0">También encontramos</h2>}
       </section>

@@ -108,7 +108,7 @@ test.describe('inicio', () => {
   })
 
   test('recargar trae imágenes distintas', async ({ page }) => {
-    test.skip(!REAL, 'Depende de la mezcla del inicio, que vive en otra rama.')
+    test.skip(!REAL, 'Depende de que /impressions guarde lo visto, y aquí está simulada.')
     await abrir(page)
     await conImagenes(page, 20)
     const antes = (await idsVisibles(page)).slice(0, 4)

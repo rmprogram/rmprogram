@@ -57,7 +57,7 @@ export const ImageTile = memo(function ImageTile({ card, place, priority = false
         />
         <span
           aria-hidden
-          className="absolute inset-x-0 bottom-0 hidden bg-linear-to-t from-black/70 to-transparent px-4 pt-14 pr-16 pb-4
+          className="absolute inset-x-0 bottom-0 hidden bg-linear-to-t from-black/80 via-black/50 to-transparent px-4 pt-16 pr-16 pb-4
             text-[15px] leading-snug font-semibold text-papel opacity-0 transition-opacity duration-150 group-hover:opacity-100 md:block"
         >
           {card.title}

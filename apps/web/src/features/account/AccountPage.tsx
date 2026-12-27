@@ -93,7 +93,7 @@ function Leave() {
       <Button busy={signOut.isPending} onClick={() => signOut.mutate()}>
         {!signOut.isPending && <LogOut aria-hidden className="size-5" />}Cerrar sesión
       </Button>
-      <Button variant="ghost" className="text-peligro" onClick={() => setDeleting(true)}>Borrar cuenta</Button>
+      <Button variant="ghost" className="text-peligro!" onClick={() => setDeleting(true)}>Borrar cuenta</Button>
       {deleting && <DeleteAccountSheet onClose={() => setDeleting(false)} />}
     </div>
   )
