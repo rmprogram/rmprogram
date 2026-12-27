@@ -22,8 +22,11 @@ export async function saveImage(card: ImageCard, saved: boolean): Promise<void> 
   try {
     const result = await api.setFavorite(card.id, saved)
     markSaved(card.id, result.saved)
+    // Una lista pedida antes de guardar llegaría sin este cambio: se descarta y se pide otra vez.
+    const loading = queryClient.isFetching({ queryKey: keys.favorites }) > 0
+    if (loading) await queryClient.cancelQueries({ queryKey: keys.favorites })
     if (result.saved) prependFavorite({ ...card, saved: true })
-    void queryClient.invalidateQueries({ queryKey: keys.favorites, refetchType: 'none' })
+    void queryClient.invalidateQueries({ queryKey: keys.favorites, refetchType: loading ? 'active' : 'none' })
     toast(result.saved ? 'Guardada en Favoritos' : 'Quitada de Favoritos')
   } catch (error) {
     markSaved(card.id, !saved)

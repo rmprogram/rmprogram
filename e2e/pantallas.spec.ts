@@ -418,7 +418,7 @@ test.describe('cuando algo falla', () => {
 
   test('cada lista avisa y deja reintentar', async ({ page }) => {
     await page.route('**/api/search?*', (route) => route.fulfill({ status: 500, json: { error: { code: 'error', message: 'Algo falló de nuestro lado. Inténtalo otra vez.' } } }))
-    await abrir(page, `/buscar?q=${await temaNuevo(page)}`)
+    await abrir(page, '/buscar?q=comida')
     await expect(page.getByRole('alert')).toContainText('Algo falló de nuestro lado.')
     await page.unroute('**/api/search?*')
     await page.getByRole('button', { name: 'Reintentar' }).click()

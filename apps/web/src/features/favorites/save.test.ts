@@ -75,3 +75,24 @@ test('mientras el servidor no responde, otro toque no manda un pedido contrario'
   expect(setFavorite).toHaveBeenCalledTimes(1)
   expect(shown()).toBe(true)
 })
+
+test('entrar a Favoritos justo después de guardar no deja fuera la imagen', async () => {
+  const { InfiniteQueryObserver } = await import('@tanstack/react-query')
+  let answer!: () => void
+  let stored: ImageCard[] = []
+  const queryFn = vi.fn(async () => {
+    // La primera lista se leyó antes de que el servidor guardara y llega después.
+    const items = [...stored]
+    if (queryFn.mock.calls.length === 1) await new Promise<void>((resolve) => { answer = resolve })
+    return { items, nextCursor: null }
+  })
+  setFavorite.mockImplementation(async () => { stored = [card]; return { saved: true } })
+  const page = new InfiniteQueryObserver(query.queryClient, {
+    queryKey: query.keys.favorites, queryFn, initialPageParam: null, getNextPageParam: () => undefined,
+  })
+  const leave = page.subscribe(() => {})
+  await save.toggleSaved(card)
+  answer()
+  await vi.waitFor(() => expect(page.getCurrentResult().data?.pages[0]!.items.map((i) => i.id)).toEqual(['a']))
+  leave()
+})

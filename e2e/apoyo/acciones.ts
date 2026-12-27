@@ -4,20 +4,23 @@ import { simular } from './simulador.ts'
 export const CLAVE = 'clave-de-prueba-1'
 export const correoNuevo = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@prueba.test`
 
+/** Con TRUST_PROXY, cada prueba llega de una dirección distinta y no gasta el límite de las demás. */
+const direccion = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 254) + 1).join('.')}`
+
 /** Abre una dirección sin pasar por la bienvenida. */
 export async function abrir(page: Page, ruta = '/', { bienvenida = false } = {}): Promise<void> {
   await simular(page)
+  await page.setExtraHTTPHeaders({ 'x-forwarded-for': direccion() })
   if (!bienvenida) await page.addInitScript(() => localStorage.setItem('app.vizora.mobile.bienvenida', 'lista'))
   await page.goto(ruta)
 }
 
-/** Con TRUST_PROXY, cada prueba llega de una dirección distinta y no gasta el límite de las demás. */
-const direccion = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 254) + 1).join('.')}`
+const letras = () => Math.random().toString(36).replace(/[^a-z]/g, '').slice(0, 7)
 
 /** Una búsqueda que todavía no tiene imágenes. Al azar puede parecerse a las de muestra: se comprueba. */
 export async function temaNuevo(page: Page): Promise<string> {
   for (let i = 0; i < 10; i++) {
-    const tema = `cometa ${Math.random().toString(36).replace(/[^a-z]/g, '').slice(0, 7)}`
+    const tema = `${letras()} ${letras()}`
     const respuesta = await page.request.get(`/api/search?q=${tema}`)
     if ((await respuesta.json()).canCreate) return tema
   }

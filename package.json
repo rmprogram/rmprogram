@@ -18,7 +18,7 @@
     "typecheck": "pnpm -r --parallel typecheck",
     "build": "pnpm --filter @vizora/web build",
     "app:marca": "pnpm --filter @vizora/web app:marca",
-    "e2e": "playwright test"
+    "e2e": "playwright test --grep-invert panel.spec && playwright test panel"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

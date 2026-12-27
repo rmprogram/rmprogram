@@ -125,7 +125,7 @@ Si hay menos de 12 resultados buenos, aparece el botón "Crear imágenes de esto
 
 Trabaja una vez al día, en este orden:
 
-1. **Elige temas.** El 60 % sale de lo que la gente busca y de los temas que se están agotando. El 40 % reparte entre todas las categorías.
+1. **Elige temas.** El 60 % sale de lo que la gente busca y de los temas que se están agotando. El 40 % reparte entre todas las categorías. De cada persona cuentan 3 búsquedas como máximo, y algo que no se parece a nada de la galería necesita que lo pidan dos.
 2. **Escribe la idea.** Un modelo de texto de GPT redacta la descripción para crear la imagen, el título, las etiquetas y el texto alternativo, variando estilo, luz, encuadre y forma. Si se parece demasiado a una imagen existente, la descarta y escribe otra.
 3. **Revisa la idea.** Pasa el filtro de contenido. No se crean personas reales, marcas, personajes con dueño, contenido sexual, violencia explícita ni menores en situaciones delicadas.
 4. **Crea la imagen** por el modo en lote de OpenAI, que cuesta la mitad y entrega en hasta 24 horas.
@@ -154,6 +154,8 @@ Con ese ejemplo como base:
 | Total mensual | unas 1.380 imágenes | unos 20 USD |
 
 Límites: se empieza con una prueba de 5 USD en total. De ahí, hasta 2 USD son para comparar modelos y tamaños, y el resto alcanza para unas 240 imágenes, repartidas en 10 categorías para que cada una se vea con contenido. Cuando el dueño dé la prueba por buena, el límite sube a 20 USD al mes y 0,65 USD al día. Se cambian en el panel. Los textos que escribe GPT para cada imagen se cobran aparte, son una parte pequeña y cuentan dentro del límite.
+
+Para que nadie acapare el gasto, los pedidos del buscador tienen tope por cuenta (3 al día) y por conexión (6 al día). El segundo hace falta mientras no se confirme el correo al registrarse.
 
 La primera tarea con la API real será una prueba con un tope de 2 USD para comparar modelos, calidades y tamaños (incluido uno mayor a 1024 × 1536) y elegir con precios reales.
 
