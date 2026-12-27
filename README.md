@@ -25,6 +25,15 @@ pnpm dev                  # web en http://localhost:5173
 | `pnpm typecheck` | Revisa los tipos |
 | `pnpm build` | Compila la web |
 
+## Servicios reales
+
+Todo se configura con variables de entorno; `.env.example` las explica. Ninguna clave va al repositorio.
+
+- **Base de datos (Supabase).** Usa un proyecto solo para esto. Copia la dirección de "Session pooler" en `DATABASE_URL` y el certificado en `DATABASE_CA_CERT`, y corre `pnpm db:migrate`. Todas las tablas quedan cerradas a la API pública de Supabase: solo entra el servidor.
+- **Imágenes (Cloudflare R2).** Crea un bucket privado y un token con permiso de lectura y escritura solo sobre ese bucket, y llena las cuatro variables `R2_`. El servidor entrega las imágenes.
+- **Creación de imágenes (OpenAI).** `AI_PROVIDER=openai`, `OPENAI_API_KEY` y las variables `OPENAI_`. Antes de la primera carga borra las imágenes de muestra.
+- **Servidor.** Con un proxy delante, casi siempre en un servicio de hosting, pon `TRUST_PROXY=true`. Sin eso todas las personas comparten el mismo límite de intentos y los reportes no ocultan nada solos.
+
 ## App de Android
 
 Usa las mismas pantallas de la web, con Capacitor. El proyecto está en `apps/web/android`.

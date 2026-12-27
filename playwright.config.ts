@@ -11,6 +11,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${port}`, locale: 'es', trace: 'off' },
   webServer: {
     command: 'pnpm dev',
+    env: { TRUST_PROXY: 'true' },
     url: `http://localhost:${port}/api/me`,
     reuseExistingServer: true,
     timeout: 60_000,

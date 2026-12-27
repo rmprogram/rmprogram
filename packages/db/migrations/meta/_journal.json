@@ -8,6 +8,13 @@
       "when": 1798338012185,
       "tag": "0000_base",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798342209517,
+      "tag": "0001_seguridad_por_filas",
+      "breakpoints": true
     }
   ]
 }

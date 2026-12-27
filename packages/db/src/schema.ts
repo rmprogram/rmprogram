@@ -11,8 +11,14 @@ const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull(
 const at = (name: string) => timestamp(name, { withTimezone: true })
 const usd = (name: string) => numeric(name, { precision: 12, scale: 6, mode: 'number' })
 
+/**
+ * Todas las tablas llevan seguridad por filas y ninguna regla: solo entra el dueño de la base, que es el servidor.
+ * Supabase publica por internet las que no la tengan, y aquí hay cuentas y sesiones.
+ */
+const table = ((...args: Parameters<typeof pgTable>) => pgTable(...args).enableRLS()) as typeof pgTable
+
 // Cuentas (Better Auth)
-export const user = pgTable('user', {
+export const user = table('user', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   email: text('email').notNull().unique(),
@@ -22,7 +28,7 @@ export const user = pgTable('user', {
   createdAt: createdAt(),
   updatedAt: at('updated_at').notNull().defaultNow(),
 })
-export const session = pgTable('session', {
+export const session = table('session', {
   id: text('id').primaryKey(),
   token: text('token').notNull().unique(),
   userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
@@ -32,7 +38,7 @@ export const session = pgTable('session', {
   createdAt: createdAt(),
   updatedAt: at('updated_at').notNull().defaultNow(),
 }, (t) => [index('session_user_idx').on(t.userId)])
-export const account = pgTable('account', {
+export const account = table('account', {
   id: text('id').primaryKey(),
   accountId: text('account_id').notNull(),
   providerId: text('provider_id').notNull(),
@@ -47,7 +53,7 @@ export const account = pgTable('account', {
   createdAt: createdAt(),
   updatedAt: at('updated_at').notNull().defaultNow(),
 }, (t) => [index('account_user_idx').on(t.userId)])
-export const verification = pgTable('verification', {
+export const verification = table('verification', {
   id: text('id').primaryKey(),
   identifier: text('identifier').notNull(),
   value: text('value').notNull(),
@@ -55,7 +61,7 @@ export const verification = pgTable('verification', {
   createdAt: createdAt(),
   updatedAt: at('updated_at').notNull().defaultNow(),
 }, (t) => [index('verification_identifier_idx').on(t.identifier)])
-export const rateLimit = pgTable('rate_limit', {
+export const rateLimit = table('rate_limit', {
   id: text('id').primaryKey(),
   key: text('key').notNull().unique(),
   count: integer('count').notNull(),
@@ -63,14 +69,14 @@ export const rateLimit = pgTable('rate_limit', {
 })
 
 /** Cada persona que entra, con o sin cuenta. Los gustos cuelgan de aquí. */
-export const viewers = pgTable('viewers', {
+export const viewers = table('viewers', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: text('user_id').unique().references(() => user.id, { onDelete: 'cascade' }),
   topics: text('topics').array().notNull().default(sql`'{}'::text[]`),
   createdAt: createdAt(),
 })
 
-export const categories = pgTable('categories', {
+export const categories = table('categories', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   position: integer('position').notNull().default(0),
@@ -78,7 +84,7 @@ export const categories = pgTable('categories', {
   createdAt: createdAt(),
 })
 
-export const images = pgTable('images', {
+export const images = table('images', {
   id: text('id').primaryKey(),
   categoryId: text('category_id').notNull().references(() => categories.id),
   title: text('title').notNull(),
@@ -105,7 +111,7 @@ export const images = pgTable('images', {
   index('images_popularity_idx').on(t.status, t.popularity),
 ])
 
-export const imageFiles = pgTable('image_files', {
+export const imageFiles = table('image_files', {
   imageId: text('image_id').notNull().references(() => images.id, { onDelete: 'cascade' }),
   variant: text('variant', { enum: ['original', 'w320', 'w640', 'w1080'] }).notNull(),
   key: text('key').notNull(),
@@ -115,13 +121,13 @@ export const imageFiles = pgTable('image_files', {
   bytes: integer('bytes').notNull(),
 }, (t) => [primaryKey({ columns: [t.imageId, t.variant] })])
 
-export const favorites = pgTable('favorites', {
+export const favorites = table('favorites', {
   userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
   imageId: text('image_id').notNull().references(() => images.id, { onDelete: 'cascade' }),
   createdAt: createdAt(),
 }, (t) => [primaryKey({ columns: [t.userId, t.imageId] }), index('favorites_recent_idx').on(t.userId, t.createdAt)])
 
-export const events = pgTable('events', {
+export const events = table('events', {
   id: uuid('id').primaryKey().defaultRandom(),
   viewerId: uuid('viewer_id').notNull().references(() => viewers.id, { onDelete: 'cascade' }),
   kind: text('kind', { enum: ['save', 'download', 'share', 'search', 'open'] }).notNull(),
@@ -131,13 +137,13 @@ export const events = pgTable('events', {
   createdAt: createdAt(),
 }, (t) => [index('events_viewer_idx').on(t.viewerId, t.createdAt)])
 
-export const impressions = pgTable('impressions', {
+export const impressions = table('impressions', {
   viewerId: uuid('viewer_id').notNull().references(() => viewers.id, { onDelete: 'cascade' }),
   imageId: text('image_id').notNull().references(() => images.id, { onDelete: 'cascade' }),
   seenAt: at('seen_at').notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.viewerId, t.imageId] }), index('impressions_seen_idx').on(t.viewerId, t.seenAt)])
 
-export const searches = pgTable('searches', {
+export const searches = table('searches', {
   id: uuid('id').primaryKey().defaultRandom(),
   viewerId: uuid('viewer_id').references(() => viewers.id, { onDelete: 'cascade' }),
   query: text('query').notNull(),
@@ -147,7 +153,7 @@ export const searches = pgTable('searches', {
   createdAt: createdAt(),
 }, (t) => [index('searches_normalized_idx').on(t.normalized, t.createdAt)])
 
-export const generationJobs = pgTable('generation_jobs', {
+export const generationJobs = table('generation_jobs', {
   id: uuid('id').primaryKey().defaultRandom(),
   kind: text('kind', { enum: ['daily', 'search', 'load', 'compare'] }).notNull(),
   status: text('status', {
@@ -165,7 +171,7 @@ export const generationJobs = pgTable('generation_jobs', {
   index('jobs_requested_by_idx').on(t.requestedBy, t.createdAt),
 ])
 
-export const spend = pgTable('spend', {
+export const spend = table('spend', {
   id: uuid('id').primaryKey().defaultRandom(),
   jobId: uuid('job_id').references(() => generationJobs.id, { onDelete: 'set null' }),
   kind: text('kind', { enum: ['image', 'text', 'embedding'] }).notNull(),
@@ -175,7 +181,7 @@ export const spend = pgTable('spend', {
 }, (t) => [index('spend_created_idx').on(t.createdAt)])
 
 /** Cada imagen pedida dentro de un trabajo. Permite retomar sin cobrar dos veces. */
-export const generationItems = pgTable('generation_items', {
+export const generationItems = table('generation_items', {
   id: uuid('id').primaryKey().defaultRandom(),
   jobId: uuid('job_id').notNull().references(() => generationJobs.id, { onDelete: 'cascade' }),
   categoryId: text('category_id').notNull().references(() => categories.id),
@@ -189,13 +195,13 @@ export const generationItems = pgTable('generation_items', {
   createdAt: createdAt(),
 }, (t) => [index('items_job_idx').on(t.jobId, t.status)])
 
-export const settings = pgTable('settings', {
+export const settings = table('settings', {
   key: text('key').primaryKey(),
   value: jsonb('value').notNull(),
   updatedAt: at('updated_at').notNull().defaultNow(),
 })
 
-export const reports = pgTable('reports', {
+export const reports = table('reports', {
   id: uuid('id').primaryKey().defaultRandom(),
   imageId: text('image_id').notNull().references(() => images.id, { onDelete: 'cascade' }),
   viewerId: uuid('viewer_id').notNull().references(() => viewers.id, { onDelete: 'cascade' }),

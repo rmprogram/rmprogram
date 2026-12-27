@@ -2,9 +2,17 @@ CREATE EXTENSION IF NOT EXISTS vector;
 --> statement-breakpoint
 CREATE EXTENSION IF NOT EXISTS unaccent;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION vizora_unaccent(value text) RETURNS text
-LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
-AS $$ SELECT lower(public.unaccent('public.unaccent'::regdictionary, value)) $$;
+-- Supabase puede tener la extensión en otro esquema: se usa el que tenga.
+DO $do$
+DECLARE place text;
+BEGIN
+  SELECT n.nspname INTO place FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace WHERE e.extname = 'unaccent';
+  EXECUTE format($sql$
+    CREATE OR REPLACE FUNCTION public.vizora_unaccent(value text) RETURNS text
+    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+    AS $fn$ SELECT lower(%1$I.unaccent('%1$I.unaccent'::regdictionary, value)) $fn$
+  $sql$, place);
+END $do$;
 --> statement-breakpoint
 CREATE OR REPLACE FUNCTION vizora_search_vector(title text, description text, tags text[]) RETURNS tsvector
 LANGUAGE sql IMMUTABLE PARALLEL SAFE

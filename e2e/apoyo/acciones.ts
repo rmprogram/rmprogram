@@ -11,12 +11,19 @@ export async function abrir(page: Page, ruta = '/', { bienvenida = false } = {})
   await page.goto(ruta)
 }
 
+/** Con TRUST_PROXY, cada prueba llega de una dirección distinta y no gasta el límite de las demás. */
+const direccion = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 254) + 1).join('.')}`
+
+/** Una búsqueda que todavía no tiene imágenes. */
+export const temaNuevo = () => `cometa ${Math.random().toString(36).replace(/[^a-z]/g, '').slice(0, 7)}`
+
 /** Crea una cuenta directo en la API. La sesión queda en el navegador de la prueba. */
 export async function conCuenta(page: Page): Promise<string> {
   const correo = correoNuevo()
+  const desde = direccion()
   await expect(async () => {
     const respuesta = await page.request.post('/api/auth/sign-up/email', {
-      data: { email: correo, password: CLAVE }, headers: { origin: new URL(process.env.E2E_URL ?? `http://localhost:${process.env.WEB_PORT ?? 5173}`).origin },
+      data: { email: correo, password: CLAVE }, headers: { origin: new URL(process.env.E2E_URL ?? `http://localhost:${process.env.WEB_PORT ?? 5173}`).origin, 'x-forwarded-for': desde },
     })
     // Muchas pruebas seguidas pueden chocar con el límite de registros por minuto.
     expect(respuesta.ok(), await respuesta.text()).toBe(true)
