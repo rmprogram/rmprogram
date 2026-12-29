@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { readEnv } from '../env.ts'
-import { createMailer } from './mailer.ts'
+import { createMailer, useMailKey } from './mailer.ts'
 
 const env = readEnv({
   NODE_ENV: 'production', PUBLIC_URL: 'https://vizora.example', BETTER_AUTH_SECRET: 'x'.repeat(40),
@@ -43,4 +43,29 @@ test('si Brevo lo rechaza avisa el motivo sin el correo, el enlace ni la clave',
 
 test('la clave sola, sin remitente, no arranca', () => {
   expect(() => readEnv({ BREVO_API_KEY: 'clave-de-correo' })).toThrow('MAIL_FROM')
+})
+
+test('usa la clave sin enviar nada, para que Brevo no la apague por falta de uso', async () => {
+  const request = vi.fn<typeof fetch>(async () => Response.json({ requests: 0 }))
+  await useMailKey(env, request)
+
+  expect(request).toHaveBeenCalledOnce()
+  const [url, init] = request.mock.calls[0]!
+  expect(url).toBe('https://api.brevo.com/v3/smtp/statistics/aggregatedReport?days=1')
+  expect(init?.method ?? 'GET').toBe('GET')
+  expect(init?.body).toBeUndefined()
+  expect(new Headers(init?.headers).get('api-key')).toBe('clave-de-correo')
+})
+
+test('si la clave dejó de servir lo dice sin mostrarla', async () => {
+  const request = vi.fn<typeof fetch>(async () => Response.json({ code: 'unauthorized', message: 'clave-de-correo' }, { status: 401 }))
+  const error = await useMailKey(env, request).catch((e: Error) => e)
+  expect(String(error)).toMatch(/401.*unauthorized/)
+  expect(String(error)).not.toContain('clave-de-correo')
+})
+
+test('sin correos configurados no llama a nadie', async () => {
+  const request = vi.fn<typeof fetch>()
+  await useMailKey(readEnv({}), request)
+  expect(request).not.toHaveBeenCalled()
 })
