@@ -1,5 +1,6 @@
 import { brand } from '@vizora/shared'
 import { Link } from 'react-router'
+import { adClient } from '../../lib/ads.ts'
 import { LegalPage } from './LegalPage.tsx'
 
 /*
@@ -33,7 +34,7 @@ export function PrivacyPage() {
         Para ordenar tu inicio según tus gustos y no repetirte imágenes. Las búsquedas también nos dicen qué temas
         faltan en la galería. La dirección IP sirve para frenar intentos repetidos de entrar en cuentas ajenas.
       </p>
-      <p>No mostramos anuncios ni usamos herramientas de seguimiento de otras empresas.</p>
+      {adClient ? <Ads /> : <p>No mostramos anuncios ni usamos herramientas de seguimiento de otras empresas.</p>}
 
       <h2>Qué sale de aquí</h2>
       <p>
@@ -55,5 +56,26 @@ export function PrivacyPage() {
       <h2>Edad mínima</h2>
       <p>Debes tener 13 años o más para crear una cuenta.</p>
     </LegalPage>
+  )
+}
+
+/** Lo que Google exige explicar a los sitios que muestran sus anuncios. */
+function Ads() {
+  return (
+    <>
+      <h2>Anuncios</h2>
+      <p>
+        {brand.name} puede mostrar anuncios de Google. Google y otras empresas usan cookies para elegirlos según tus visitas
+        anteriores a este sitio y a otros. Pueden saber qué página estás viendo y, en los resultados del buscador, lo que
+        buscaste. No les damos tu correo ni tus favoritos.
+      </p>
+      <p>
+        Puedes desactivar los anuncios personalizados en la{' '}
+        <a href="https://adssettings.google.com" target="_blank" rel="noreferrer">configuración de anuncios de Google</a>, y los de
+        otras empresas en <a href="https://www.aboutads.info" target="_blank" rel="noreferrer">aboutads.info</a>. Google explica{' '}
+        <a href="https://policies.google.com/technologies/partner-sites?hl=es" target="_blank" rel="noreferrer">cómo usa los datos</a>{' '}
+        de los sitios que muestran sus anuncios.
+      </p>
+    </>
   )
 }

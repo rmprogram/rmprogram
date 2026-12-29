@@ -1,5 +1,7 @@
 import type { ImageCard } from '@vizora/shared'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { adSlot } from '../lib/ads.ts'
+import { AdTile } from './AdTile.tsx'
 import { ImageTile, TILE_FOOTER } from './ImageTile.tsx'
 import { columnsFor, layoutMasonry, type Size } from './masonry-layout.ts'
 
@@ -23,11 +25,11 @@ function useWidth(ref: RefObject<HTMLElement | null>): number {
   return width
 }
 
-function useLayout(items: readonly Size[], width: number) {
+function useLayout(items: readonly Size[], width: number, ads = false) {
   const columns = columnsFor(width)
   const layout = useMemo(
-    () => layoutMasonry(items, { width, columns, gap: columns === 2 ? 8 : 16, footer: TILE_FOOTER }),
-    [items, width, columns],
+    () => layoutMasonry(items, { width, columns, gap: columns === 2 ? 8 : 16, footer: TILE_FOOTER, ads }),
+    [items, width, columns, ads],
   )
   return { ...layout, columns }
 }
@@ -39,12 +41,15 @@ type MasonryProps = {
   label?: string
   /** Falso en listas que quedan debajo de otra cosa, como las parecidas. */
   priority?: boolean
+  /** Falso donde no deben ir anuncios, como Favoritos. */
+  ads?: boolean
 }
 
-export function Masonry({ items, onEndReached, label = 'Imágenes', priority = true }: MasonryProps) {
+export function Masonry({ items, onEndReached, label = 'Imágenes', priority = true, ads = true }: MasonryProps) {
   const ref = useRef<HTMLUListElement>(null)
   const sentinel = useRef<HTMLDivElement>(null)
-  const { tiles, height, columns } = useLayout(items, useWidth(ref))
+  const { tiles, ads: adPlaces, height, columns } = useLayout(items, useWidth(ref), ads && Boolean(adSlot))
+  const adAfter = useMemo(() => new Map(adPlaces.map(({ after, place }) => [after, place])), [adPlaces])
   const reached = useRef(onEndReached)
   useEffect(() => { reached.current = onEndReached })
 
@@ -62,9 +67,16 @@ export function Masonry({ items, onEndReached, label = 'Imágenes', priority = t
   return (
     <>
       <ul ref={ref} aria-label={label} className="relative w-full" style={{ height }}>
-        {items.map((card, i) => (
-          <ImageTile key={card.id} card={card} place={tiles[i]!} priority={priority && i < columns * 2} />
-        ))}
+        {items.map((card, i) => {
+          const ad = adAfter.get(i)
+          return (
+            <Fragment key={card.id}>
+              <ImageTile card={card} place={tiles[i]!} priority={priority && i < columns * 2} />
+              {/* Al girar el teléfono cambia de forma: hace falta otro anuncio. */}
+              {ad && <AdTile key={columns} place={ad} />}
+            </Fragment>
+          )
+        })}
       </ul>
       <div ref={sentinel} aria-hidden />
     </>

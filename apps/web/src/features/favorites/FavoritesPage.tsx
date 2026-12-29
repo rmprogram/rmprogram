@@ -129,7 +129,7 @@ function Saved({ filter }: { filter?: FavoritesFilter }) {
   const ready = query.hasNextPage && !query.isFetching && !query.isFetchNextPageError
   return (
     <>
-      <Masonry items={items} label="Tus favoritos" onEndReached={ready ? () => void query.fetchNextPage() : undefined} />
+      <Masonry items={items} label="Tus favoritos" ads={false} onEndReached={ready ? () => void query.fetchNextPage() : undefined} />
       <MoreStatus
         loading={query.isFetchingNextPage}
         error={query.isFetchNextPageError && query.error}

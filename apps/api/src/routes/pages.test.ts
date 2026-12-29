@@ -120,6 +120,34 @@ test('robots.txt apunta al sitemap y deja ver las fotos', async () => {
   expect(text).toContain('Sitemap: https://ejemplo.test/sitemap.xml')
   expect(text).toContain('Disallow: /api/')
   expect(text).not.toContain('Disallow: /files')
+  // Para aprobar los anuncios, Google abre las páginas: tiene que poder cargar las imágenes que muestran.
+  for (const path of ['feed', 'images/', 'categories', 'me']) expect(text).toContain(`Allow: /api/${path}\n`)
+})
+
+test('sin código de anuncios no hay ads.txt ni rastro de Google en las páginas', async () => {
+  expect((await site().request('/ads.txt')).status).toBe(404)
+  expect(await (await site().request('/')).text()).not.toMatch(/adsense|anuncios/)
+})
+
+test('con el código, Google puede comprobar el sitio; los anuncios esperan al bloque', async () => {
+  const ADSENSE_CLIENT = 'ca-pub-1234567890123456'
+  const checked = site({ ADSENSE_CLIENT })
+  const ads = await checked.request('/ads.txt')
+  expect(ads.headers.get('content-type')).toContain('text/plain')
+  expect(await ads.text()).toBe('google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n')
+  for (const path of ['/', `/i/${shown}`]) {
+    const html = await (await checked.request(path)).text()
+    expect(meta(html, 'google-adsense-account')).toEqual([ADSENSE_CLIENT])
+    expect(meta(html, 'vizora-anuncios')).toEqual([])
+    expect(meta(await (await site({ ADSENSE_CLIENT, ADSENSE_SLOT: '9876543210' }).request(path)).text(), 'vizora-anuncios')).toEqual(['9876543210'])
+  }
+})
+
+test('un código de anuncios mal copiado no arranca', () => {
+  expect(readEnv({ ADSENSE_CLIENT: ' pub-1234567890123456 ' }).ADSENSE_CLIENT).toBe('ca-pub-1234567890123456')
+  expect(() => readEnv({ ADSENSE_CLIENT: 'ca-pub-123' })).toThrow('ADSENSE_CLIENT')
+  expect(() => readEnv({ ADSENSE_CLIENT: 'ca-pub-1234567890123456', ADSENSE_SLOT: 'x' })).toThrow('ADSENSE_SLOT')
+  expect(() => readEnv({ ADSENSE_SLOT: '9876543210' })).toThrow('ADSENSE_CLIENT')
 })
 
 test('assetlinks sale de la configuración y da 404 sin huella', async () => {

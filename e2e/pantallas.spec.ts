@@ -264,9 +264,9 @@ test.describe('imagen', () => {
 
   test('se puede reportar', async ({ page }) => {
     const reportes = escuchar(page, 'POST', /\/report$/)
-    await abrir(page)
-    await conImagenes(page)
-    await tarjetas(page).first().getByRole('link').click()
+    // Al azar: con tres reportes la imagen se oculta, y la primera del inicio la usan otras pruebas a la vez.
+    const { items } = await (await page.request.post('/api/feed', { data: { limit: 40 } })).json() as { items: { id: string }[] }
+    await abrir(page, `/i/${items[Math.floor(Math.random() * items.length)]!.id}`)
     await page.getByRole('button', { name: 'Más opciones' }).filter({ visible: true }).click()
     await page.getByRole('menuitem', { name: 'Reportar imagen' }).click()
     const ventana = page.getByRole('dialog', { name: '¿Qué pasa con esta imagen?' })

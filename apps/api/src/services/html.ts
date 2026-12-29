@@ -10,10 +10,12 @@ export type PageMeta = {
   description: string
   url: string
   image: { url: string; width: number; height: number; type: string; alt: string }
+  /** De aquí los lee la web (`lib/ads.ts`), y con la cuenta Google comprueba que el sitio es del dueño. */
+  ads: { client: string; slot: string }
 }
 
 /** Pone en la web compilada el título y las etiquetas con las que un chat arma la vista previa. */
-export function withMeta(index: string, { title, description, url, image }: PageMeta): string {
+export function withMeta(index: string, { title, description, url, image, ads }: PageMeta): string {
   const meta = (attribute: 'name' | 'property', key: string, value: string | number) =>
     `<meta ${attribute}="${key}" content="${escapeHtml(String(value))}" />`
   const tags = [
@@ -36,6 +38,8 @@ export function withMeta(index: string, { title, description, url, image }: Page
     meta('name', 'twitter:description', description),
     meta('name', 'twitter:image', image.url),
     meta('name', 'twitter:image:alt', image.alt),
+    ...(ads.client ? [meta('name', 'google-adsense-account', ads.client)] : []),
+    ...(ads.slot ? [meta('name', 'vizora-anuncios', ads.slot)] : []),
   ].join('\n    ')
 
   return index

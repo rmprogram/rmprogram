@@ -50,7 +50,11 @@ export function createApp(deps: Deps) {
     if (new URL(c.req.url).pathname.includes('%00')) throw new ApiError(404, 'no-existe', 'No encontramos lo que buscas.')
     await next()
   })
-  app.use(secureHeaders({ crossOriginResourcePolicy: 'cross-origin' }))
+  app.use(secureHeaders({
+    crossOriginResourcePolicy: 'cross-origin',
+    // A otros sitios les llega el dominio y nada más. Google lo usa para saber dónde sale cada anuncio.
+    referrerPolicy: 'strict-origin-when-cross-origin',
+  }))
   app.use(cors({
     origin: APP_ORIGINS, credentials: true,
     allowHeaders: ['content-type', 'authorization', VIEWER_HEADER],
