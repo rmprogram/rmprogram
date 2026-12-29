@@ -98,6 +98,7 @@ function Row({ category, index, last }: { category: AdminCategory; index: number
         </p>
         <p className="text-sm text-suave">
           {plural(category.published, 'publicada', 'publicadas')}
+          {category.review > 0 && `, ${category.review} por revisar`}
           {category.hidden > 0 && `, ${plural(category.hidden, 'oculta', 'ocultas')}`}
         </p>
       </div>

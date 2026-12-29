@@ -1,5 +1,5 @@
 import type {
-  Board, CategoryItem, Creation, EventInput, Favorites, Feed, FeedInput, ImageDetail, Me, Page, ReportReason, SearchResult,
+  Board, CategoryItem, EventInput, Favorites, Feed, FeedInput, ImageDetail, Me, Page, ReportReason,
 } from '@vizora/shared'
 import { request, restart, start } from './http.ts'
 
@@ -33,12 +33,9 @@ export const api = {
   report: (imageId: string, reason: ReportReason) =>
     request<void>('POST', `/images/${id(imageId)}/report`, { json: { reason } }),
   search: (q: string, offset: number, { signal }: Abort = {}) =>
-    request<SearchResult>('GET', `/search${query({ q, offset })}`, { signal }),
+    request<Page>('GET', `/search${query({ q, offset })}`, { signal }),
   suggestions: (q: string, { signal }: Abort = {}) =>
     request<{ items: string[] }>('GET', `/search/suggestions${query({ q })}`, { signal }),
-  create: (text: string) => request<Pick<Creation, 'id' | 'status'>>('POST', '/creations', { json: { query: text } }),
-  creation: (creationId: string, { signal }: Abort = {}) =>
-    request<Creation>('GET', `/creations/${id(creationId)}`, { signal }),
   favorites: (filter: FavoritesFilter & { cursor: string | null }, { signal }: Abort = {}) =>
     request<Favorites>('GET', `/favorites${query(filter)}`, { signal }),
   boards: ({ signal }: Abort = {}) => request<{ items: Board[] }>('GET', '/favorites/boards', { signal }),

@@ -45,7 +45,7 @@ const OPEN: Status[] = ['pending', 'running', 'waiting_batch']
 
 export async function createJob(
   db: Db,
-  input: { kind: Job['kind']; requested: number; query?: string; requestedBy?: string },
+  input: { kind: Exclude<Job['kind'], 'search'>; requested: number; query?: string },
 ): Promise<string> {
   const [row] = await db.insert(schema.generationJobs).values(input).returning({ id: schema.generationJobs.id })
   return row!.id
@@ -135,16 +135,12 @@ async function execute(deps: BotDeps, jobId: string): Promise<void> {
       // Las reservas que sigan abiertas son de un proceso que se cortó a medias.
       for (const item of pending) {
         if (!item.spendId) continue
-        // Al momento, se pide justo después de apartar: pudo cobrarse. Un lote sin marca de envío no salió.
-        if (job.kind === 'search') await wallet.assumeCharged(item.spendId)
-        else await wallet.release(item.spendId)
+        // Un lote sin marca de envío no salió.
+        await wallet.release(item.spendId)
         await updateItem(db, item.id, { spendId: null })
       }
 
-      const sent = job.kind === 'search'
-        ? await createNow(deps, wallet, pending[0]!)
-        : await submit(deps, wallet, jobId, pending)
-      if (!sent) { limited = true; break }
+      if (!(await submit(deps, wallet, jobId, pending))) { limited = true; break }
     }
     await finish(db, jobId, limited)
   } catch (error) {
@@ -164,9 +160,7 @@ async function finish(db: Db, jobId: string, limited: boolean) {
   const has = (status: Item['status']) => items.some((i) => i.status === status)
   const cut = limited || job!.error === LIMIT_REACHED
   let status: Status
-  // Para quien buscó, ver una imagen ya es un pedido cumplido.
-  if (job!.kind === 'search' && has('done')) status = 'done'
-  else if (cut) status = 'budget'
+  if (cut) status = 'budget'
   else if (has('done')) status = 'done'
   else status = has('rejected') ? 'rejected' : 'failed'
   await updateJob(db, jobId, {
@@ -182,19 +176,13 @@ async function plan(
   const { db, ai } = deps
   if (job.requested <= 0) return { status: 'done', error: null }
   const limit = { status: 'budget' as const, error: LIMIT_REACHED }
-  const fits = await wallet.affordable(ai.estimateImageUsd(job.kind === 'search' ? 'now' : 'batch'))
+  const fits = await wallet.affordable(ai.estimateImageUsd('batch'))
   const missing = job.requested - have
   const count = Math.min(missing, fits)
   if (!count) return limit
 
   let topics: Topic[]
-  if (job.kind === 'search') {
-    const query = job.query ?? ''
-    if (!(await ai.moderate({ text: query })).allowed) return { status: 'rejected', error: null }
-    const categoryId = await categoryFor(db, ai, wallet, query)
-    if (categoryId === null) return limit
-    topics = Array.from({ length: count }, () => ({ categoryId, topic: query }))
-  } else if (job.kind === 'load') {
+  if (job.kind === 'load') {
     const active = new Set((await activeCategories(db)).map((c) => c.id))
     const ids = (job.query?.split(',') ?? TRIAL_CATEGORY_IDS).filter((id) => active.has(id))
     if (!ids.length) return { status: 'failed', error: 'No hay categorías activas entre las pedidas.' }
@@ -233,8 +221,8 @@ async function categoryFor(db: Db, ai: AiProvider, wallet: Wallet, query: string
   return id
 }
 
-/** Revisa la imagen y la publica. Todo junto, para que no se publique dos veces. */
-async function publish(deps: BotDeps, item: Item, made: GeneratedImage) {
+/** Pasa la imagen por el filtro y la deja esperando el visto bueno del dueño. Todo junto, para que no se guarde dos veces. */
+async function keep(deps: BotDeps, item: Item, made: GeneratedImage) {
   const { db, ai, storage } = deps
   if (!(await ai.moderate({ image: made.image })).allowed) {
     return updateItem(db, item.id, { status: 'rejected', error: 'La imagen no pasó la revisión.' })
@@ -244,38 +232,11 @@ async function publish(deps: BotDeps, item: Item, made: GeneratedImage) {
     // El vector ya se calculó con la idea: no se paga otra vez.
     const { id } = await ingestImage({ db: tx as unknown as Db, storage }, {
       buffer: made.image, idea, categoryId: item.categoryId, embedding: item.embedding, model: made.model, costUsd: made.costUsd,
+      status: 'review',
     })
     await tx.update(schema.generationItems).set({ status: 'done', imageId: id, error: null })
       .where(eq(schema.generationItems.id, item.id))
   })
-}
-
-/** Crea una imagen al momento. Devuelve false si no hay saldo. */
-async function createNow(deps: BotDeps, wallet: Wallet, item: Item): Promise<boolean> {
-  const { db, ai } = deps
-  if (item.attempts >= MAX_ATTEMPTS) {
-    await updateItem(db, item.id, { status: 'failed' })
-    return true
-  }
-  const reservation = await wallet.reserve('image', ai.estimateImageUsd('now'))
-  if (!reservation) return false
-  const attempts = item.attempts + 1
-  await updateItem(db, item.id, { spendId: reservation.id, attempts })
-  let made: GeneratedImage | undefined
-  try {
-    const idea = ideaSchema.parse(item.idea)
-    made = await ai.generate({ prompt: idea.prompt, shape: idea.shape })
-    await wallet.settle(reservation.id, made.costUsd)
-    await publish(deps, item, made)
-  } catch (error) {
-    if (!made) await wallet.fail(reservation, error)
-    const blocked = (error as { blocked?: boolean }).blocked
-    await updateItem(db, item.id, {
-      status: blocked ? 'rejected' : retryStatus(attempts), spendId: null, error: (error as Error).message,
-    })
-    deps.log?.(`Falló una imagen: ${(error as Error).message}`)
-  }
-  return true
 }
 
 /** Aparta saldo imagen por imagen y manda un lote con las que entren. Las demás van en el siguiente. Devuelve false si no entra ninguna. */
@@ -372,7 +333,7 @@ async function collect(deps: BotDeps, wallet: Wallet, jobId: string, submitted: 
     if (result?.ok) {
       await wallet.settle(item.spendId, result.costUsd)
       try {
-        await publish(deps, item, result)
+        await keep(deps, item, result)
       } catch (error) {
         // La imagen ya está pagada: sigue en el lote para volver a guardarla sin pedirla otra vez.
         const tired = Date.now() - item.createdAt.getTime() > KEEP_TRYING_MS

@@ -33,7 +33,7 @@ export function JobList({ jobs }: { jobs: AdminJob[] }) {
                 <Icon aria-hidden className="size-4.5 shrink-0" />{status}
               </p>
               <p className="text-sm text-suave md:text-right">
-                Pidió {job.requested}, publicó {job.published}
+                Pidió {job.requested}, creó {job.made}
                 <span className="block">{usd(job.costUsd)}</span>
               </p>
               {job.error && <p className="text-sm break-words text-peligro md:col-span-3">Error: {job.error}</p>}

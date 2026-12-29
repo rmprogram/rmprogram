@@ -5,9 +5,6 @@ export type EventKind = keyof typeof EVENT_POINTS
 export const HALF_LIFE_DAYS = 14
 
 export const FEED_PAGE_SIZE = 20
-export const SEARCH_CREATE_THRESHOLD = 12
-export const CREATIONS_PER_DAY = 3
-export const IMAGES_PER_CREATION = 2
 export const MAX_QUERY_LENGTH = 100
 export const MIN_TOPICS = 3
 export const REPORTS_TO_HIDE = 3
@@ -92,20 +89,7 @@ export const pageSchema = z.object({
 })
 export type Page = z.infer<typeof pageSchema>
 
-export const searchResultSchema = pageSchema.extend({ canCreate: z.boolean() })
-export type SearchResult = z.infer<typeof searchResultSchema>
 export const suggestionsSchema = z.object({ items: z.array(z.string()) })
-
-export const creationStatusSchema = z.enum(['pending', 'running', 'done', 'failed', 'rejected', 'budget'])
-export type CreationStatus = z.infer<typeof creationStatusSchema>
-export const creationInputSchema = z.object({ query: z.string().trim().min(2).max(MAX_QUERY_LENGTH) })
-export const creationSchema = z.object({
-  id: z.string(),
-  status: creationStatusSchema,
-  items: z.array(imageCardSchema),
-  message: z.string().nullable(),
-})
-export type Creation = z.infer<typeof creationSchema>
 
 export const favoritesSchema = z.object({
   items: z.array(imageCardSchema),

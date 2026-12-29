@@ -97,7 +97,8 @@ export const images = table('images', {
   height: integer('height').notNull(),
   color: text('color').notNull(),
   embedding: vector('embedding', { dimensions: EMBEDDING_DIMENSIONS }).notNull(),
-  status: text('status', { enum: ['published', 'hidden', 'rejected'] }).notNull().default('published'),
+  /** `review`: la creó el bot y espera el visto bueno del dueño. */
+  status: text('status', { enum: ['review', 'published', 'hidden', 'rejected'] }).notNull().default('published'),
   isDemo: boolean('is_demo').notNull().default(false),
   model: text('model').notNull(),
   costUsd: usd('cost_usd').notNull().default(0),
@@ -155,6 +156,7 @@ export const searches = table('searches', {
 
 export const generationJobs = table('generation_jobs', {
   id: uuid('id').primaryKey().defaultRandom(),
+  /** `search` y `requestedBy` son de cuando la gente podía pedir imágenes. Ya no se usan; quedan por el historial. */
   kind: text('kind', { enum: ['daily', 'search', 'load', 'compare'] }).notNull(),
   status: text('status', {
     enum: ['pending', 'running', 'waiting_batch', 'done', 'failed', 'rejected', 'budget'],

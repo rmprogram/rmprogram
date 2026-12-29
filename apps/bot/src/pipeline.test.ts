@@ -37,14 +37,9 @@ test('una carga en lote publica lo pedido y anota el costo real', async () => {
   expect((await getSpend(t.db)).monthUsd).toBeCloseTo(3 * 0.0124, 6)
 })
 
-test('una búsqueda se crea al momento', async () => {
-  const { ai, generate, submitBatch } = spyAi()
-  const id = await job({ kind: 'search', query: 'faros antiguos' })
-  await runJob({ ...t.deps, ai }, id)
-  expect((await read(id)).status).toBe('done')
-  expect(generate).toHaveBeenCalledTimes(2)
-  expect(submitBatch).not.toHaveBeenCalled()
-  expect((await getSpend(t.db)).monthUsd).toBeCloseTo(2 * 0.0247, 6)
+test('lo que crea el bot espera el visto bueno del dueño', async () => {
+  await runJob(t.deps, await job())
+  expect((await published()).map((i) => i.status)).toEqual(['review', 'review'])
 })
 
 test('una idea demasiado parecida a una imagen existente se descarta', async () => {
@@ -62,7 +57,7 @@ test('una idea demasiado parecida a una imagen existente se descarta', async () 
 
 test('una idea no permitida no se publica ni cuesta imagen', async () => {
   const { ai, generate, submitBatch } = spyAi({ writeIdeas: scripted(idea('Persona desnuda')) })
-  const id = await job({ kind: 'search', query: 'playa', requested: 1 })
+  const id = await job({ requested: 1 })
   await runJob({ ...t.deps, ai }, id)
   expect((await read(id)).status).toBe('rejected')
   expect(generate).not.toHaveBeenCalled()
@@ -71,29 +66,19 @@ test('una idea no permitida no se publica ni cuesta imagen', async () => {
   expect((await getSpend(t.db)).monthUsd).toBe(0)
 })
 
-test('una búsqueda indebida no escribe ni crea nada', async () => {
-  const { ai, generate } = spyAi()
-  const writeIdeas = vi.spyOn(ai, 'writeIdeas')
-  const id = await job({ kind: 'search', query: 'armas' })
-  await runJob({ ...t.deps, ai }, id)
-  expect((await read(id)).status).toBe('rejected')
-  expect(writeIdeas).not.toHaveBeenCalled()
-  expect(generate).not.toHaveBeenCalled()
-})
-
-test.each(['search', 'load'] as const)('una imagen no permitida (%s) se paga pero no se publica', async (kind) => {
+test('una imagen no permitida se paga pero no se guarda', async () => {
   const { ai } = spyAi({ moderate: async ({ image }) => ({ allowed: !image }) })
-  const id = await job({ kind, requested: 1, query: kind === 'load' ? 'unas' : 'playa' })
+  const id = await job({ requested: 1 })
   await runJob({ ...t.deps, ai }, id)
   expect((await read(id)).status).toBe('rejected')
   expect(await published()).toHaveLength(0)
-  expect(await spends()).toMatchObject([{ status: 'settled', amountUsd: kind === 'load' ? 0.0124 : 0.0247 }])
+  expect(await spends()).toMatchObject([{ status: 'settled', amountUsd: 0.0124 }])
 })
 
-test.each(['search', 'load'] as const)('sin saldo (%s) termina en budget sin pedir imágenes', async (kind) => {
+test('sin saldo termina en budget sin pedir imágenes', async () => {
   await updateSettings(t.db, { monthlyLimitUsd: 0.001 })
   const { ai, generate, submitBatch } = spyAi()
-  const id = await job({ kind, query: kind === 'load' ? 'unas' : 'playa' })
+  const id = await job()
   await runJob({ ...t.deps, ai }, id)
   expect((await read(id)).status).toBe('budget')
   expect(generate).not.toHaveBeenCalled()
@@ -111,21 +96,6 @@ test('en lote manda solo las que entran en el límite', async () => {
   expect((await getSpend(t.db)).monthUsd).toBeLessThanOrEqual(0.04)
 })
 
-test('si el límite baja mientras trabaja, deja de pedir', async () => {
-  const fake = createFakeAi()
-  const { ai, generate } = spyAi({
-    generate: async (input) => {
-      await updateSettings(t.db, { monthlyLimitUsd: 0.03 })
-      return fake.generate(input)
-    },
-  })
-  const id = await job({ kind: 'search', query: 'playa' })
-  await runJob({ ...t.deps, ai }, id)
-  expect(generate).toHaveBeenCalledTimes(1)
-  expect((await read(id)).status).toBe('done')
-  expect(await published()).toHaveLength(1)
-})
-
 test('el tope de la corrida también frena', async () => {
   const id = await job({ requested: 5 })
   await runJob({ ...t.deps, cap: { maxUsd: 0.025, spentUsd: 0 } }, id)
@@ -141,22 +111,6 @@ test('con el bot en pausa no se crea nada', async () => {
   await runJob({ ...t.deps, ai }, id)
   expect((await read(id)).status).toBe('pending')
   for (const spy of [writeIdeas, generate, submitBatch]) expect(spy).not.toHaveBeenCalled()
-})
-
-test('una imagen que falla se intenta 3 veces y libera lo apartado', async () => {
-  const { ai, generate } = spyAi({ generate: async () => { throw new AiError('se cayó') } })
-  const id = await job({ kind: 'search', query: 'playa', requested: 1 })
-  await runJob({ ...t.deps, ai }, id)
-  expect(generate).toHaveBeenCalledTimes(3)
-  expect((await read(id)).status).toBe('failed')
-  expect((await items())[0]).toMatchObject({ status: 'failed', attempts: 3 })
-  expect((await getSpend(t.db)).monthUsd).toBe(0)
-})
-
-test('si no se sabe si se cobró, se cuenta como gastado', async () => {
-  const { ai } = spyAi({ generate: async () => { throw new AiError('tiempo agotado', { charge: 'unknown' }) } })
-  await runJob({ ...t.deps, ai }, await job({ kind: 'search', query: 'playa', requested: 1 }))
-  expect((await getSpend(t.db)).monthUsd).toBeCloseTo(3 * 0.0247, 6)
 })
 
 test('un lote que falla libera todo y se reintenta hasta 3 veces', async () => {
@@ -183,38 +137,25 @@ test('lo que no sale de un lote caducado se libera', async () => {
   expect((await getSpend(t.db)).monthUsd).toBeCloseTo(2 * 0.0124, 6)
 })
 
-test('un trabajo abandonado se retoma sin volver a pagar lo ya guardado', async () => {
-  const { ai, generate } = spyAi()
-  const id = await job({ kind: 'search', query: 'playa' })
-  let calls = 0
-  const fake = createFakeAi()
-  const stop = new AbortController()
-  const first: AiProvider = { ...fake, generate: async (input) => { calls++; stop.abort(); return fake.generate(input) } }
-  await runJob({ ...t.deps, ai: first, signal: stop.signal }, id)
-  expect(calls).toBe(1)
-  expect(await published()).toHaveLength(1)
-
-  // Como si el proceso hubiera muerto con la segunda ya apartada.
-  const reservation = await reserveSpend(t.db, { kind: 'image', amountUsd: 0.0247, jobId: id })
-  const pending = (await items()).find((i) => i.status === 'pending')!
-  await t.db.update(schema.generationItems).set({ spendId: reservation!.id, attempts: 1 }).where(eq(schema.generationItems.id, pending.id))
-  await t.db.update(schema.generationJobs).set({ status: 'running', updatedAt: new Date(Date.now() - 11 * 60_000) })
-
+test('lo que no pasa el filtro de OpenAI no se reintenta', async () => {
+  const { ai, submitBatch } = spyAi({
+    submitBatch: async () => ({ batchId: 'b' }),
+    readBatch: async () => {
+      const [item] = await items()
+      return { status: 'done', results: [{ customId: item!.id, ok: false, blocked: true, error: 'No permitida' }] }
+    },
+  })
+  const id = await job({ requested: 1 })
   await runJob({ ...t.deps, ai }, id)
-  expect(generate).toHaveBeenCalledTimes(1)
-  expect(await published()).toHaveLength(2)
-  expect((await read(id)).status).toBe('done')
-  const rows = await spends()
-  expect(rows.filter((r) => r.status === 'reserved')).toHaveLength(0)
-  // La guardada, la que quedó en duda y la nueva.
-  expect((await getSpend(t.db)).monthUsd).toBeCloseTo(3 * 0.0247, 6)
+  expect(submitBatch).toHaveBeenCalledTimes(1)
+  expect((await read(id)).status).toBe('rejected')
 })
 
 test('dos procesos no ejecutan el mismo trabajo a la vez', async () => {
-  const { ai, generate } = spyAi()
-  const id = await job({ kind: 'search', query: 'playa' })
+  const { ai, submitBatch } = spyAi()
+  const id = await job()
   await Promise.all([runJob({ ...t.deps, ai }, id), runJob({ ...t.deps, ai }, id)])
-  expect(generate).toHaveBeenCalledTimes(2)
+  expect(submitBatch).toHaveBeenCalledTimes(1)
   expect(await published()).toHaveLength(2)
 })
 

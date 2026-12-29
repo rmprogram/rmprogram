@@ -28,6 +28,7 @@ export function ImagesSection({ categories }: { categories: AdminCategory[] }) {
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Select label="Estado" value={filters.status} onChange={(status) => setFilters({ ...filters, status })}>
           <option value="">Todas</option>
+          <option value="review">Por revisar</option>
           <option value="published">Publicadas</option>
           <option value="hidden">Ocultas</option>
           <option value="rejected">Rechazadas</option>
@@ -58,18 +59,18 @@ export function ImagesSection({ categories }: { categories: AdminCategory[] }) {
 }
 
 function Card({ image }: { image: AdminImage }) {
-  const hidden = image.status === 'hidden'
+  const isPublic = image.status === 'published'
   const change = useMutation({
     mutationFn: async () => {
-      await adminApi.setStatus(image.id, hidden ? 'published' : 'hidden')
+      await adminApi.setStatus(image.id, isPublic ? 'hidden' : 'published')
       await refresh()
     },
-    onSuccess: () => toast(hidden ? 'Publicada otra vez' : 'Imagen oculta'),
+    onSuccess: () => toast(isPublic ? 'Imagen oculta' : 'Publicada'),
     onError: (error) => toastError(error),
   })
   return (
     <li className="flex flex-col">
-      {image.status === 'published'
+      {isPublic
         ? <Link to={`/i/${image.id}`} className="rounded-2xl"><Thumb image={image} /></Link>
         : <Thumb image={image} />}
       <p className="mt-2 line-clamp-2 text-sm leading-snug font-semibold">{image.title}</p>
@@ -78,8 +79,8 @@ function Card({ image }: { image: AdminImage }) {
         <span className="block">{image.costUsd > 0 ? usd(image.costUsd) : 'Sin costo'}</span>
       </p>
       {image.status !== 'rejected' && (
-        <Button className="mt-auto w-full" busy={change.isPending} onClick={() => change.mutate()} aria-label={`${hidden ? 'Publicar' : 'Ocultar'}: ${image.title}`}>
-          {hidden ? 'Publicar' : 'Ocultar'}
+        <Button className="mt-auto w-full" busy={change.isPending} onClick={() => change.mutate()} aria-label={`${isPublic ? 'Ocultar' : 'Publicar'}: ${image.title}`}>
+          {isPublic ? 'Ocultar' : 'Publicar'}
         </Button>
       )}
     </li>

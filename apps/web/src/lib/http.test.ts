@@ -46,9 +46,9 @@ test('si /me falla, la siguiente petición lo vuelve a intentar', async () => {
 test('muestra el mensaje de la API y uno general si la respuesta no se entiende', async () => {
   fetchMock.mockResolvedValueOnce(ok({}))
   fetchMock.mockResolvedValueOnce(new Response(
-    JSON.stringify({ error: { code: 'limite', message: 'Ya pediste 3 hoy.' } }), { status: 429 }))
-  await expect(http.request('POST', '/creations', { json: { query: 'x' } })).rejects
-    .toMatchObject({ status: 429, code: 'limite', message: 'Ya pediste 3 hoy.' })
+    JSON.stringify({ error: { code: 'limite', message: 'Espera un momento.' } }), { status: 429 }))
+  await expect(http.request('POST', '/events', { json: {} })).rejects
+    .toMatchObject({ status: 429, code: 'limite', message: 'Espera un momento.' })
   fetchMock.mockResolvedValueOnce(new Response('<html>', { status: 502 }))
   await expect(http.request('GET', '/a')).rejects
     .toMatchObject({ status: 502, message: 'Algo falló de nuestro lado. Inténtalo otra vez.' })

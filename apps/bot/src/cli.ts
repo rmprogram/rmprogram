@@ -44,7 +44,7 @@ try {
     const ai = createAi()
     return {
       db, storage, ai, signal: stop.signal, log: (message) => console.log(message),
-      // Los lotes de mentira solo viven en este proceso; los de OpenAI los recoge otra corrida.
+      // Los lotes de mentira solo viven en este proceso; los de OpenAI los recoge el que queda encendido.
       waitForBatch: ai.name === 'fake',
       pollMs: Number(process.env.BOT_BATCH_POLL_MS) || 30_000,
     }
@@ -62,7 +62,7 @@ try {
       await runDaily(bot())
       break
     case 'worker': {
-      console.log('Bot atendiendo pedidos.')
+      console.log('Bot encendido.')
       await runWorker(bot(), { signal: stop.signal })
       break
     }

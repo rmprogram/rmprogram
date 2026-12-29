@@ -52,14 +52,8 @@ export function createWallet(db: Db, options: { jobId?: string; ignoreDaily?: bo
     else await release(reservation.id)
   }
 
-  /** Da por cobrado lo que quedó apartado cuando el proceso se cortó: no se sabe si salió. */
-  async function assumeCharged(id: string) {
-    await db.update(schema.spend).set({ status: 'settled' })
-      .where(and(eq(schema.spend.id, id), eq(schema.spend.status, 'reserved')))
-  }
-
   return {
-    reserve, settle, release, fail, assumeCharged,
+    reserve, settle, release, fail,
 
     /** Cuántas veces cabe `amountUsd`. Orientativo: quien manda es `reserve`. */
     async affordable(amountUsd: number): Promise<number> {

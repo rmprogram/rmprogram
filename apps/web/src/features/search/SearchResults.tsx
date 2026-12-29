@@ -10,7 +10,6 @@ import { api } from '../../lib/api.ts'
 import { keys } from '../../lib/query.ts'
 import { uniqueItems } from '../../lib/unique-items.ts'
 import { usePage } from '../../lib/use-page.ts'
-import { CreatePanel } from './CreatePanel.tsx'
 
 export function SearchResults({ q }: { q: string }) {
   usePage(q)
@@ -22,7 +21,6 @@ export function SearchResults({ q }: { q: string }) {
     staleTime: 5 * 60_000,
   })
   const items = useMemo(() => query.data && uniqueItems(query.data.pages), [query.data])
-  const canCreate = query.data?.pages[0]?.canCreate ?? false
   const ready = query.hasNextPage && !query.isFetching && !query.isFetchNextPageError
 
   return (
@@ -34,8 +32,7 @@ export function SearchResults({ q }: { q: string }) {
       {!items && !query.isError && <MasonrySkeleton />}
       {items && (
         <>
-          {canCreate && <CreatePanel q={q} empty={!items.length} />}
-          {!items.length && !canCreate && (
+          {!items.length && (
             <Notice icon={Search} title="No encontramos imágenes de eso" text="Prueba con otras palabras o mira por categoría.">
               <Link to="/buscar" className={buttonClass('ink')}>Ver categorías</Link>
             </Notice>

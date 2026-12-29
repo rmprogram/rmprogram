@@ -1,6 +1,6 @@
 # Vizora
 
-Galería de imágenes creadas con IA. La gente mira, busca, descarga, comparte y guarda; un bot crea las imágenes.
+Galería de imágenes creadas con IA. La gente mira, busca, descarga, comparte y guarda; un bot crea las imágenes y cada una sale en la página cuando el dueño la aprueba en el panel.
 
 - Diseño: `docs/superpowers/specs/2026-12-27-galeria-imagenes-ia-design.md`
 - Plan: `docs/superpowers/plans/2026-12-27-vizora.md`
@@ -36,7 +36,7 @@ Todo se configura con variables de entorno; `.env.example` las explica. Ninguna 
 
 ## Publicar
 
-El `Dockerfile` junta en un contenedor la web, la API, el bot que atiende el buscador y la creación diaria (`BOT_DAILY_AT`, 09:00 UTC si está vacía). Al arrancar pone al día la base. Si una parte se cae, el contenedor se detiene para que el hosting lo reinicie. Usa unos 250 MB de memoria.
+El `Dockerfile` junta en un contenedor la web, la API, el bot que recoge las imágenes y la creación diaria (`BOT_DAILY_AT`, 09:00 UTC si está vacía). Al arrancar pone al día la base. Si una parte se cae, el contenedor se detiene para que el hosting lo reinicie. Usa unos 250 MB de memoria.
 
 - Las variables son las de `.env.example`. Los secretos se escriben en el hosting, nunca en el repositorio.
 - `PUBLIC_URL` con la dirección pública y `BETTER_AUTH_SECRET` con un texto propio de 32 letras o más. Con una dirección `https://` el servidor no arranca si falta el secreto.

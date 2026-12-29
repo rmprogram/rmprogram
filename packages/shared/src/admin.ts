@@ -10,7 +10,8 @@ const limit = z.number().min(0).max(MAX_LIMIT_USD)
 export const settingsInputSchema = z.object({ monthlyLimitUsd: limit, dailyLimitUsd: limit, botPaused: z.boolean() })
   .partial().refine((v) => Object.keys(v).length > 0)
 
-export const imageStatusSchema = z.enum(['published', 'hidden', 'rejected'])
+/** `review`: la creó el bot y nadie la ve hasta que el dueño la publique. */
+export const imageStatusSchema = z.enum(['review', 'published', 'hidden', 'rejected'])
 export type ImageStatus = z.infer<typeof imageStatusSchema>
 export const adminImagesQuerySchema = z.object({
   status: imageStatusSchema.optional(),
@@ -18,7 +19,7 @@ export const adminImagesQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(60).default(ADMIN_PAGE_SIZE),
 })
-export const adminImageInputSchema = z.object({ status: imageStatusSchema.exclude(['rejected']) })
+export const adminImageInputSchema = z.object({ status: imageStatusSchema.extract(['published', 'hidden']) })
 export const resolveInputSchema = z.object({ action: z.enum(['keep', 'hide']) })
 
 const categoryName = z.string().trim().min(1).max(MAX_CATEGORY_NAME)
@@ -39,8 +40,8 @@ export type AdminSettings = {
 }
 /** Lo apartado es para llamadas en marcha; lo confirmado ya se cobró. */
 export type SpendSplit = { settledUsd: number; reservedUsd: number }
-/** `offline`: hay pedidos esperando y nadie los toma. */
-export type BotStop = 'paused' | 'offline' | 'zero' | 'month' | 'day'
+export type BotStop = 'paused' | 'zero' | 'month' | 'day'
+/** `search` son pedidos de cuando la gente podía pedir imágenes: ya no se crean, pero quedan en el historial. */
 export type JobKind = 'daily' | 'search' | 'load' | 'compare'
 export type JobStatus = 'pending' | 'running' | 'waiting_batch' | 'done' | 'failed' | 'rejected' | 'budget'
 
@@ -51,12 +52,12 @@ export type AdminJob = {
   /** Texto buscado, o las categorías de una carga. Nunca quién lo pidió. */
   query: string | null
   requested: number
-  published: number
+  made: number
   costUsd: number
   error: string | null
   createdAt: string
 }
-export type AdminCategory = { id: string; name: string; active: boolean; published: number; hidden: number }
+export type AdminCategory = { id: string; name: string; active: boolean; published: number; hidden: number; review: number }
 export type AdminSummary = {
   settings: AdminSettings
   /** `period` es el mes o, mientras dure, toda la prueba. */
@@ -65,6 +66,8 @@ export type AdminSummary = {
   jobs: AdminJob[]
   categories: AdminCategory[]
   openReports: number
+  /** Imágenes que esperan el visto bueno. */
+  toReview: number
 }
 
 export type AdminImage = {
@@ -73,6 +76,8 @@ export type AdminImage = {
   alt: string
   color: string
   thumb: string
+  /** Copia grande, para mirarla bien antes de publicar. */
+  large: string
   status: ImageStatus
   category: { id: string; name: string }
   costUsd: number

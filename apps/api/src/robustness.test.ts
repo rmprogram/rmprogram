@@ -21,10 +21,17 @@ test('un carácter nulo se rechaza sin error del servidor', async () => {
   const all = [
     v.get('/images/%00'), v.get('/images/%00/download'), v.put('/favorites/%00'), v.delete('/favorites/%00'),
     v.post('/feed', { category: nul }), v.post('/feed', { exclude: [nul] }), v.post('/impressions', { imageIds: [nul] }),
-    v.post('/events', { kind: 'open', imageId: nul }), v.post('/creations', { query: `gato${nul}` }), v.get('/search?q=%00'),
+    v.post('/events', { kind: 'open', imageId: nul }), v.get('/search?q=%00'),
     v.app.request('/i/%00'), v.app.request('/i/%00/vista.jpg'),
   ]
   for (const response of await Promise.all(all)) expect(response.status, response.url).toBeLessThan(500)
+})
+
+test('nadie puede pedir imágenes, ni con cuenta', async () => {
+  for (const v of [t.visitor(), t.as(await insertUser(t.db)), t.as(await insertUser(t.db, 'owner'))]) {
+    expect((await v.post('/creations', { query: 'faro rojo' })).status).toBe(404)
+  }
+  expect(await t.db.select().from(schema.generationJobs)).toEqual([])
 })
 
 test('mirar sin hacer nada no guarda visitantes', async () => {

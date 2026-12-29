@@ -8,9 +8,12 @@ import { StopNotice } from './BotStatus.tsx'
 import { CategoriesSection } from './CategoriesSection.tsx'
 import { ImagesSection } from './ImagesSection.tsx'
 import { ReportsSection } from './ReportsSection.tsx'
+import { ReviewSection } from './ReviewSection.tsx'
 import { SummarySection } from './SummarySection.tsx'
 
-const TABS = [['resumen', 'Resumen'], ['imagenes', 'Imágenes'], ['reportes', 'Reportes'], ['categorias', 'Categorías']] as const
+const TABS = [
+  ['resumen', 'Resumen'], ['revisar', 'Por revisar'], ['imagenes', 'Imágenes'], ['reportes', 'Reportes'], ['categorias', 'Categorías'],
+] as const
 
 export function AdminPage() {
   const [params] = useSearchParams()
@@ -39,18 +42,26 @@ export function AdminPage() {
             )}
           >
             {label}
-            {id === 'reportes' && summary.openReports > 0 && (
-              <span className="rounded-full bg-peligro px-1.5 text-xs leading-5 font-bold text-sobre-peligro">
-                {summary.openReports}<span className="sr-only"> imágenes reportadas</span>
-              </span>
-            )}
+            {id === 'revisar' && <Pending count={summary.toReview} what="imágenes nuevas" />}
+            {id === 'reportes' && <Pending count={summary.openReports} what="imágenes reportadas" />}
           </Link>
         ))}
       </nav>
       {tab === 'resumen' && <SummarySection summary={summary} />}
+      {tab === 'revisar' && <ReviewSection total={summary.toReview} />}
       {tab === 'imagenes' && <ImagesSection categories={summary.categories} />}
       {tab === 'reportes' && <ReportsSection />}
       {tab === 'categorias' && <CategoriesSection categories={summary.categories} />}
     </>
+  )
+}
+
+/** Cuántas esperan una decisión del dueño. */
+function Pending({ count, what }: { count: number; what: string }) {
+  if (!count) return null
+  return (
+    <span className="rounded-full bg-peligro px-1.5 text-xs leading-5 font-bold text-sobre-peligro">
+      {count}<span className="sr-only"> {what}</span>
+    </span>
   )
 }

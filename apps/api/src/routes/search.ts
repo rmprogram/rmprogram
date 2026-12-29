@@ -1,10 +1,9 @@
-import { normalizeText } from '@vizora/ai'
-import { SEARCH_CREATE_THRESHOLD, type SearchResult } from '@vizora/shared'
+import type { Page } from '@vizora/shared'
 import { z } from 'zod'
 import { createRouter, valid, type Deps } from '../context.ts'
 import { toCards } from '../services/cards.ts'
 import { nextOffset, pageQuerySchema } from '../services/paging.ts'
-import { cleanQuery, recordSearch, searchImages } from '../services/search.ts'
+import { recordSearch, searchImages } from '../services/search.ts'
 import { suggest } from '../services/suggest.ts'
 
 const textSchema = z.object({ q: z.string().default('').transform((q) => q.replaceAll('\0', ' ')) })
@@ -20,9 +19,7 @@ export function searchRoutes({ db, ai, storage }: Deps) {
       return c.json({
         items: await toCards(db, storage, ids.slice(0, limit), c.get('user')?.id ?? null),
         nextOffset: nextOffset(offset, limit, total),
-        // Crear pide al menos dos letras o números.
-        canCreate: normalizeText(cleanQuery(q)).length >= 2 && total < SEARCH_CREATE_THRESHOLD,
-      } satisfies SearchResult)
+      } satisfies Page)
     })
     .get('/search/suggestions', valid('query', textSchema), async (c) => (
       c.json({ items: await suggest(db, c.req.valid('query').q) })

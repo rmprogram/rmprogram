@@ -14,6 +14,8 @@ export interface Aparte {
   url: string
   /** Da el rol de dueño a una cuenta de esta web. */
   hacerDueno(correo: string): void
+  /** La creación diaria del bot, de principio a fin. */
+  crear(): void
   apagar(): Promise<void>
 }
 
@@ -67,5 +69,6 @@ export async function webAparte(): Promise<Aparte> {
     if (i === 100) { await apagar(); throw new Error('La web aparte no encendió.') }
     await new Promise((r) => setTimeout(r, 200))
   }
-  return { url, apagar, hacerDueno: (correo) => void execFileSync('pnpm', ['owner:grant', correo], { cwd: raiz, env }) }
+  const crear = () => void execFileSync('node', ['--import', 'tsx', 'src/cli.ts', 'daily'], { cwd: join(raiz, 'apps/bot'), env })
+  return { url, crear, apagar, hacerDueno: (correo) => void execFileSync('pnpm', ['owner:grant', correo], { cwd: raiz, env }) }
 }

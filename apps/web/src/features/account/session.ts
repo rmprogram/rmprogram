@@ -7,7 +7,6 @@ import { keys, onSessionLost, queryClient } from '../../lib/query.ts'
 import { favoritesQuery } from '../favorites/favorites-query.ts'
 import { forgetSaved, markSaved } from '../favorites/saved-store.ts'
 import { shownMemory } from '../home/shown.ts'
-import { pendingCreation } from '../search/pending-creation.ts'
 
 /** Quién está usando la página: visitante, cuenta y temas. */
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: api.me, staleTime: Infinity, gcTime: Infinity })
@@ -50,7 +49,6 @@ export async function afterSignOut(): Promise<void> {
   forgetIdentity()
   forgetSaved()
   shownMemory.forget()
-  pendingCreation.clear()
   const me = await api.refreshMe()
   // Se conservan estas dos porque la barra las está usando; una se reemplaza y la otra es igual para todos.
   queryClient.removeQueries({ predicate: ({ queryKey: [name] }) => name !== keys.me[0] && name !== keys.categories[0] })

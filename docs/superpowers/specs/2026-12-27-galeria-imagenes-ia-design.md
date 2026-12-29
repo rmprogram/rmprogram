@@ -1,5 +1,9 @@
 # Vizora: diseño completo
 
+> **Cambios del 29 de diciembre de 2026, pedidos por el dueño.** Mandan sobre lo que diga el resto del documento.
+> - La gente ya no puede pedir ni generar imágenes. El bot sigue usando las búsquedas para saber qué falta.
+> - Lo que crea el bot queda "Por revisar" en el panel y nadie más lo ve hasta que el dueño lo publica.
+
 Estado: aprobado el 27 de diciembre de 2026. Nombre elegido: Vizora. El logo lo crea el dueño con GPT; mientras tanto se usa uno provisional.
 
 El nombre, el color y el logo viven en un solo archivo, para poder cambiarlos sin tocar el resto.

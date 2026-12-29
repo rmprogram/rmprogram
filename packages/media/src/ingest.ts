@@ -14,13 +14,15 @@ export type IngestInput = {
   model: string
   costUsd: number
   isDemo?: boolean
+  /** Publicada si no se indica. */
+  status?: 'review' | 'published'
   createdAt?: Date
 }
 
 const hex = (c: { r: number; g: number; b: number }) =>
   `#${[c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`
 
-/** Guarda el original y sus copias livianas, y publica la imagen. */
+/** Guarda el original, sus copias livianas y los datos de la imagen. */
 export async function ingestImage(deps: { db: Db; storage: Storage }, input: IngestInput): Promise<{ id: string }> {
   const id = newId()
   const source = sharp(input.buffer)
@@ -49,7 +51,7 @@ export async function ingestImage(deps: { db: Db; storage: Storage }, input: Ing
         id, categoryId: input.categoryId, title: idea.title, description: idea.description, alt: idea.alt,
         prompt: idea.prompt, tags: idea.tags, shape: idea.shape, width, height, color: hex(dominant),
         embedding: input.embedding, model: input.model, costUsd: input.costUsd,
-        isDemo: input.isDemo ?? false, ...(input.createdAt && { createdAt: input.createdAt }),
+        isDemo: input.isDemo ?? false, status: input.status ?? 'published', ...(input.createdAt && { createdAt: input.createdAt }),
       })
       await tx.insert(schema.imageFiles).values(files.map(({ data, ...f }) => ({ ...f, imageId: id, bytes: data.length })))
     })

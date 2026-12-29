@@ -90,3 +90,26 @@ test('de lo que se reparte, la mitad va a las categorías que más guardan y des
   // Lo demás sigue llenando las que tienen menos.
   expect(new Set(chosen).size).toBe(8)
 })
+
+test('las que esperan revisión cuentan: no se encarga más de lo mismo mientras tanto', async () => {
+  const active = (await t.db.select().from(schema.categories)).filter((c) => c.active)
+  const { vectors } = await t.ai.embed(['x'])
+  await t.db.insert(schema.images).values(active.filter((c) => c.id !== 'motos').map((c) => ({
+    id: `r-${c.id}`.slice(0, 30), categoryId: c.id, title: c.name, description: '', alt: '', prompt: '', shape: 'square' as const,
+    width: 1, height: 1, color: '#000000', embedding: vectors[0]!, model: 'x', status: 'review' as const,
+  })))
+  expect((await chooseTopics(t.db, 1))[0]!.categoryId).toBe('motos')
+})
+
+test('lo que se busca y ya espera revisión no se encarga otra vez', async () => {
+  const [a, b] = await people(2) as [string, string]
+  await t.db.insert(schema.searches).values(['patineta eléctrica', 'cactus enanos'].flatMap((q) => [search(q, 0, a), search(q, 0, b)]))
+  const { vectors } = await t.ai.embed(['x'])
+  await t.db.insert(schema.images).values({
+    id: 'p1', categoryId: 'motos', title: 'Patineta eléctrica roja', description: '', alt: '', prompt: '', shape: 'square',
+    width: 1, height: 1, color: '#000000', embedding: vectors[0]!, model: 'x', status: 'review',
+  })
+  const topics = (await chooseTopics(t.db, 10)).map((c) => c.topic)
+  expect(topics).toContain('cactus enanos')
+  expect(topics).not.toContain('patineta eléctrica')
+})

@@ -11,7 +11,6 @@ import { usd } from './format.ts'
 function sentence(stopped: BotStop, { monthlyLimitUsd, dailyLimitUsd, trial }: AdminSummary['settings']): string {
   switch (stopped) {
     case 'paused': return 'El bot está en pausa: no crea imágenes hasta que lo reanudes.'
-    case 'offline': return 'Hay pedidos esperando hace más de 5 minutos: el bot parece apagado. Revisa que esté encendido en el servidor.'
     case 'zero': return 'El límite del mes es 0: el bot no gasta nada.'
     case 'month': return trial
       ? `El bot llegó al límite de la prueba (${usd(monthlyLimitUsd)}) y no crea más hasta que subas el límite.`
@@ -49,7 +48,7 @@ export function PauseButton({ paused }: { paused: boolean }) {
         : <Button variant="ink" onClick={() => setAsking(true)}><Pause aria-hidden className="size-4.5" />Pausar el bot</Button>}
       {asking && (
         <Confirm title="¿Pausar el bot?" action="Pausar" run={() => set(true)} onClose={() => setAsking(false)}>
-          <p>No va a crear imágenes, ni las diarias ni las que pidan en el buscador, hasta que lo reanudes.</p>
+          <p>No va a crear imágenes hasta que lo reanudes.</p>
           <p>Lo que ya se envió a OpenAI se cobra igual.</p>
         </Confirm>
       )}

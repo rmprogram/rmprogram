@@ -19,7 +19,8 @@ function category(result: admin.CategoryResult) {
   return result
 }
 
-export function adminRoutes({ db, ai, storage }: Deps) {
+export function adminRoutes({ db, ai, storage, env }: Deps) {
+  const panel = { db, storage, secret: env.BETTER_AUTH_SECRET }
   return createRouter()
     .use('/admin/*', requireOwner)
     .get('/admin/summary', async (c) => c.json(await admin.summary(db, ai)))
@@ -29,13 +30,13 @@ export function adminRoutes({ db, ai, storage }: Deps) {
       return c.json(saved)
     })
     .get('/admin/images', valid('query', adminImagesQuerySchema), async (c) =>
-      c.json(await admin.listImages(db, storage, c.req.valid('query'))))
+      c.json(await admin.listImages(panel, c.req.valid('query'))))
     .patch('/admin/images/:id', valid('json', adminImageInputSchema), async (c) => {
       const { status } = c.req.valid('json')
       checkStatus(await admin.setImageStatus(db, c.req.param('id'), status))
       return c.json({ status })
     })
-    .get('/admin/reports', async (c) => c.json({ items: await admin.listReports(db, storage) }))
+    .get('/admin/reports', async (c) => c.json({ items: await admin.listReports(panel) }))
     .post('/admin/reports/:imageId/resolve', valid('json', resolveInputSchema), async (c) => {
       const status = c.req.valid('json').action === 'keep' ? 'published' as const : 'hidden' as const
       checkStatus(await admin.setImageStatus(db, c.req.param('imageId'), status))

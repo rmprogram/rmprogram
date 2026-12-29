@@ -22,7 +22,7 @@ export async function temaNuevo(page: Page): Promise<string> {
   for (let i = 0; i < 10; i++) {
     const tema = `${letras()} ${letras()}`
     const respuesta = await page.request.get(`/api/search?q=${tema}`)
-    if ((await respuesta.json()).canCreate) return tema
+    if (!(await respuesta.json()).items.length) return tema
   }
   throw new Error('No salió ningún tema sin imágenes.')
 }

@@ -65,7 +65,7 @@ test('el resumen separa lo apartado de lo confirmado, hoy y en el mes', async ()
   expect(data.spend.today.settledUsd).toBeCloseTo(isFirstDay ? 1.1 : 0.1)
   expect(data.settings).toEqual({ monthlyLimitUsd: 5, dailyLimitUsd: 0.65, botPaused: false, trial: true })
   expect(data.jobs[0]).toMatchObject({
-    kind: 'search', status: 'waiting_batch', query: 'gatos con sombrero', requested: 2, published: 1, error: null,
+    kind: 'search', status: 'waiting_batch', query: 'gatos con sombrero', requested: 2, made: 1, error: null,
   })
   expect(data.jobs[0]!.costUsd).toBeCloseTo(0.12)
   expect(JSON.stringify(data)).not.toContain('@prueba.test')
@@ -103,16 +103,6 @@ test('durante la prueba el gasto que se muestra es el total, no el del mes', asy
   expect(data.stopped).toBe('month')
   await owner.put('/admin/settings', { monthlyLimitUsd: 20 })
   expect((await summary()).spend.period.settledUsd).toBe(0)
-})
-
-test('avisa si hay pedidos esperando y el bot no los toma', async () => {
-  const wait = (minutes: number) => t.db.insert(schema.generationJobs)
-    .values({ kind: 'search', status: 'pending', query: 'faro', createdAt: new Date(Date.now() - minutes * 60_000) })
-  await wait(1)
-  expect((await summary()).stopped).toBeNull()
-  await wait(6)
-  expect((await summary()).stopped).toBe('offline')
-  await t.db.delete(schema.generationJobs)
 })
 
 test('los límites se validan y 0 vale', async () => {
@@ -153,6 +143,58 @@ test('la cuadrícula filtra, pagina, oculta y vuelve a publicar', async () => {
   expect((await owner.patch(`/admin/images/${one.id}`, { status: 'published' })).status).toBe(409)
   await t.db.update(schema.images).set({ status: 'published' }).where(eq(schema.images.id, one.id))
   expect((await owner.get('/admin/images?status=otra')).status).toBe(400)
+})
+
+test('una imagen por revisar solo la ve el dueño, y al publicarla sale como nueva', async () => {
+  const old = new Date(Date.now() - 5 * 86_400_000)
+  const [first, second] = await insertImages(t.db, [
+    { title: 'Zepelín plateado', categoryId: 'espacio', status: 'review', createdAt: old },
+    { title: 'Zepelín dorado', categoryId: 'espacio', status: 'review', createdAt: old },
+  ]) as [string, string]
+  for (const size of ['w320', 'w1080']) await t.storage.put(`${size}/${first}.webp`, Buffer.from('x'), 'image/webp')
+  const visitor = t.visitor()
+  const file = (path: string) => visitor.app.request(path)
+  const review = async () => await (await owner.get('/admin/images?status=review')).json() as AdminImages
+
+  expect((await summary()).toReview).toBe(2)
+  expect((await summary()).categories.find((c) => c.id === 'espacio')).toMatchObject({ published: 0, hidden: 0, review: 2 })
+  const image = (await review()).items.find((i) => i.id === first)!
+  expect(image.status).toBe('review')
+
+  // En público no existe, ni por la dirección del archivo.
+  expect((await visitor.get(`/images/${first}`)).status).toBe(404)
+  expect((await (await visitor.get('/search?q=zepelin')).json() as { items: unknown[] }).items).toEqual([])
+  expect((await file(`/files/w320/${first}.webp`)).status).toBe(404)
+  expect((await file(`/files/w320/${first}.webp?ver=inventada`)).status).toBe(404)
+  // El enlace del panel sí la muestra, y nadie más la guarda en el camino.
+  for (const path of [image.thumb, image.large]) {
+    const seen = await file(path)
+    expect(seen.status, path).toBe(200)
+    expect(seen.headers.get('cache-control')).toBe('private, no-store')
+  }
+  // El enlace de una no abre otra.
+  await t.storage.put(`w320/${second}.webp`, Buffer.from('x'), 'image/webp')
+  expect((await file(image.thumb.replace(first, second))).status).toBe(404)
+
+  await owner.patch(`/admin/images/${first}`, { status: 'published' })
+  await owner.patch(`/admin/images/${second}`, { status: 'hidden' })
+  const detail = await (await visitor.get(`/images/${first}`)).json() as { createdAt: string }
+  expect(Date.now() - Date.parse(detail.createdAt)).toBeLessThan(60_000)
+  // Se ve enseguida, sin esperar a que venza la lista de ocultas.
+  expect((await file(`/files/w320/${first}.webp`)).headers.get('cache-control')).toContain('public')
+  expect((await visitor.get(`/images/${second}`)).status).toBe(404)
+  expect((await summary()).toReview).toBe(0)
+  expect((await owner.patch(`/admin/images/${first}`, { status: 'review' })).status).toBe(400)
+  await t.db.delete(schema.images).where(eq(schema.images.categoryId, 'espacio'))
+})
+
+test('volver a publicar una oculta no la pone como nueva', async () => {
+  const old = new Date(Date.now() - 5 * 86_400_000)
+  const [id] = await insertImages(t.db, [{ title: 'Vieja', categoryId: 'moda', status: 'hidden', createdAt: old }]) as [string]
+  await owner.patch(`/admin/images/${id}`, { status: 'published' })
+  const [row] = await t.db.select().from(schema.images).where(eq(schema.images.id, id))
+  expect(row!.createdAt.getTime()).toBe(old.getTime())
+  await t.db.delete(schema.images).where(eq(schema.images.id, id))
 })
 
 test('crear categorías: identificador sin tildes, sin repetir y al final', async () => {

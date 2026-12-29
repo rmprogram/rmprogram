@@ -17,7 +17,7 @@ export const adminApi = {
     if (category) params.set('category', category)
     return request<AdminImages>('GET', `/admin/images?${params}`)
   },
-  setStatus: (imageId: string, status: Exclude<ImageStatus, 'rejected'>) =>
+  setStatus: (imageId: string, status: Extract<ImageStatus, 'published' | 'hidden'>) =>
     request<unknown>('PATCH', `/admin/images/${id(imageId)}`, { json: { status } }),
   reports: () => request<AdminReports>('GET', '/admin/reports'),
   resolve: (imageId: string, action: 'keep' | 'hide') =>

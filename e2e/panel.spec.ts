@@ -24,12 +24,12 @@ test('quien no es el dueño no entra', async ({ page }) => {
   expect((await page.request.get('/api/admin/summary')).status()).toBe(403)
 })
 
-test('las cuatro secciones caben en la pantalla', async ({ page }) => {
+test('las secciones caben en la pantalla', async ({ page }) => {
   await comoDueno(page)
   const secciones = page.getByRole('navigation', { name: 'Secciones del panel' })
   await expect(page.getByRole('meter', { name: /^Gasto: (Este mes|Total de la prueba)$/ })).toBeVisible()
   await sinDesborde(page)
-  for (const nombre of ['Imágenes', 'Reportes', 'Categorías']) {
+  for (const nombre of ['Por revisar', 'Imágenes', 'Reportes', 'Categorías']) {
     await secciones.getByRole('link', { name: new RegExp(`^${nombre}`) }).click()
     await expect(secciones.getByRole('link', { name: new RegExp(`^${nombre}`) })).toHaveAttribute('aria-current', 'page')
     await sinDesborde(page)

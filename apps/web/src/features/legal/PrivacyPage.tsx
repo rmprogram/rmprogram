@@ -8,7 +8,7 @@ import { LegalPage } from './LegalPage.tsx'
  */
 export function PrivacyPage() {
   return (
-    <LegalPage title="Privacidad" updated="27 de diciembre de 2026">
+    <LegalPage title="Privacidad" updated="29 de diciembre de 2026">
       <p>
         Aquí explicamos qué guarda {brand.name} cuando lo usas, para qué sirve y cómo borrarlo.
       </p>
@@ -23,7 +23,7 @@ export function PrivacyPage() {
       <ul>
         <li>Tu correo y un nombre que sale de él.</li>
         <li>Tu contraseña, cifrada de forma que nadie puede leerla.</li>
-        <li>Tus favoritos y las imágenes que pidas crear.</li>
+        <li>Tus favoritos.</li>
         <li>Los datos de cada inicio de sesión: dirección IP, navegador y fecha. La sesión vence a los 30 días sin uso.</li>
         <li>Lo que miraste antes de registrarte en ese dispositivo, que pasa a tu cuenta.</li>
       </ul>
@@ -37,16 +37,15 @@ export function PrivacyPage() {
 
       <h2>Qué sale de aquí</h2>
       <p>
-        Las imágenes se crean con la tecnología de OpenAI. Lo que escribes en el buscador, o al pedir imágenes, puede
-        enviarse a esa empresa para encontrar resultados o crearlas. No le enviamos tu correo ni tu identificador, así
-        que evita escribir datos personales ahí.
+        Las imágenes se crean con la tecnología de OpenAI. Lo que escribes en el buscador puede enviarse a esa empresa
+        para encontrar resultados y para crear imágenes de los temas que faltan. No le enviamos tu correo ni tu
+        identificador, pero evita escribir datos personales ahí.
       </p>
 
       <h2>Cómo borrar tus datos</h2>
       <p>
         En <Link to="/cuenta">Cuenta</Link>, toca "Borrar cuenta" y confirma con tu contraseña. Se eliminan tu correo,
-        tus favoritos, tus temas, tus búsquedas y tu historial. Las imágenes que pediste crear se quedan en la galería,
-        sin relación contigo.
+        tus favoritos, tus temas, tus búsquedas y tu historial.
       </p>
       <p>
         Si no tienes cuenta, borra los datos de este sitio en tu navegador. Empezarás de cero con otro identificador.

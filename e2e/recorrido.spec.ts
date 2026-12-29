@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { abrir, buscador, CLAVE, conImagenes, correoNuevo, idsVisibles, sinDesborde, tarjetas, temaNuevo } from './apoyo/acciones.ts'
+import { abrir, buscador, CLAVE, conImagenes, correoNuevo, idsVisibles, sinDesborde, tarjetas } from './apoyo/acciones.ts'
 import { webAparte, type Aparte } from './apoyo/aparte.ts'
 import { REAL } from './apoyo/simulador.ts'
 
@@ -131,50 +131,60 @@ test.describe('con una web aparte', () => {
     await sinDesborde(page)
   })
 
-  test('el bot se detiene en el límite, la persona lo sabe y el panel lo dice', async ({ page, browser }) => {
-    test.setTimeout(120_000)
-    const desde = `10.8.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`
-    const cuenta = async (p: Page) => {
-      const correo = correoNuevo()
-      const r = await p.request.post(`${web.url}/api/auth/sign-up/email`, {
-        data: { email: correo, password: CLAVE }, headers: { origin: web.url, 'x-forwarded-for': desde },
-      })
-      expect(r.ok(), await r.text()).toBe(true)
-      return correo
-    }
+  test('lo que crea el bot espera el visto bueno, y el panel dice cuándo lo frenó el límite', async ({ page }) => {
+    test.setTimeout(90_000)
+    const publicas = async () => (await (await page.request.post(`${web.url}/api/feed`, { data: {} })).json()).items as { id: string; title: string }[]
+    const cargadas = (imagenes: Locator) => expect.poll(() => imagenes.evaluateAll((todas) =>
+      todas.length > 0 && todas.every((img) => (img as HTMLImageElement).naturalWidth > 0))).toBe(true)
     await page.addInitScript(() => localStorage.setItem('app.vizora.mobile.bienvenida', 'lista'))
     await page.goto(`${web.url}/privacidad`)
-    web.hacerDueno(await cuenta(page))
+    const correo = correoNuevo()
+    const registro = await page.request.post(`${web.url}/api/auth/sign-up/email`, {
+      data: { email: correo, password: CLAVE }, headers: { origin: web.url },
+    })
+    expect(registro.ok(), await registro.text()).toBe(true)
+    web.hacerDueno(correo)
 
-    // Con 0,06 al día caben dos imágenes de mentira (0,0247 cada una) y la tercera no.
+    // Con 0,06 al día caben cuatro imágenes en lote (0,0124 cada una) y la quinta no.
     await page.goto(`${web.url}/panel`)
     await page.getByLabel('Al día (USD)').fill('0,06')
     await page.getByRole('button', { name: 'Guardar límites' }).click()
     await expect.poll(async () => (await (await page.request.get(`${web.url}/api/admin/summary`)).json()).settings.dailyLimitUsd).toBe(0.06)
     await expect(page.getByText(/^El bot llegó al límite/)).toBeHidden()
-
-    const otra = await browser.newContext({ locale: 'es', viewport: page.viewportSize() })
-    const persona = await otra.newPage()
-    await persona.addInitScript(() => localStorage.setItem('app.vizora.mobile.bienvenida', 'lista'))
-    await persona.goto(`${web.url}/privacidad`)
-    await cuenta(persona)
-    const pedir = async () => {
-      await persona.goto(`${web.url}/buscar?q=${encodeURIComponent(await temaNuevo(page))}`)
-      await persona.getByRole('button', { name: 'Crear imágenes de esto' }).click()
-    }
-    await pedir()
-    await expect(persona.getByRole('list', { name: 'Recién creadas' }).getByRole('listitem')).toHaveCount(2, { timeout: 60_000 })
-    await pedir()
-    await expect(persona.getByText('Por ahora ya no podemos crear más imágenes. Inténtalo más tarde.')).toBeVisible({ timeout: 60_000 })
-    await sinDesborde(persona)
-    await otra.close()
-
-    const { today } = (await (await page.request.get(`${web.url}/api/admin/summary`)).json()).spend
-    expect(today.settledUsd).toBeGreaterThan(0)
-    expect(today.settledUsd + today.reservedUsd).toBeLessThanOrEqual(0.06)
+    web.crear()
     await page.reload()
     await expect(page.getByText(/^El bot llegó al límite de hoy \(0,06 USD\) y sigue mañana/)).toBeVisible()
     await expect(page.getByText('Frenado por el límite').first()).toBeVisible()
+    await expect(page.getByText('Pidió 40, creó 4')).toBeVisible()
+    expect(await publicas()).toEqual([])
+
+    await page.getByRole('link', { name: 'Por revisar 4 imágenes nuevas' }).click()
+    const lista = page.getByRole('main').getByRole('button', { name: /^Ver en grande/ })
+    await expect(lista).toHaveCount(4)
+    await cargadas(lista.locator('img'))
     await sinDesborde(page)
+
+    await lista.first().click()
+    const ventana = page.getByRole('dialog')
+    const titulo = ventana.getByRole('heading')
+    const elegida = await titulo.innerText()
+    await cargadas(ventana.locator('img'))
+    await sinDesborde(page)
+    await ventana.getByRole('button', { name: 'Publicar' }).click()
+    await expect(titulo).not.toHaveText(elegida)
+    const descartada = await titulo.innerText()
+    await ventana.getByRole('button', { name: 'Descartar' }).click()
+    await expect(titulo).not.toHaveText(descartada)
+    await ventana.getByRole('button', { name: 'Cerrar' }).click()
+    await expect(lista).toHaveCount(2)
+    expect((await publicas()).map((i) => i.title)).toEqual([elegida])
+
+    // Desde la lista también, hasta que no queda ninguna.
+    await page.getByRole('button', { name: /^Descartar:/ }).first().click()
+    await expect(lista).toHaveCount(1)
+    await page.getByRole('button', { name: /^Publicar:/ }).first().click()
+    await expect(page.getByRole('heading', { name: 'No hay imágenes por revisar' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Por revisar', exact: true })).toBeVisible()
+    expect(await publicas()).toHaveLength(2)
   })
 })

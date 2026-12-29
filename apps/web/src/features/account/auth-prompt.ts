@@ -7,7 +7,7 @@ export type AuthPrompt = {
   title: string
   /** Imagen que la persona quiso guardar. Se guarda sola al terminar. */
   image?: ImageCard
-  /** Lo que quedó pendiente, por ejemplo crear imágenes. */
+  /** Lo que quedó pendiente, por ejemplo guardar una imagen. */
   then?: () => void
 }
 

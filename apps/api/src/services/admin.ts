@@ -4,7 +4,9 @@ import type { Storage } from '@vizora/media'
 import type {
   AdminCategory, AdminImages, AdminJob, AdminReport, AdminSummary, BotStop, ImageStatus, ReportReason, SpendSplit,
 } from '@vizora/shared'
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, ne, sql } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
+import { and, asc, count, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm'
+import { panelUrl } from './preview.ts'
 import { closeReports } from './reports.ts'
 
 const { images, imageFiles, categories, generationJobs: jobs, generationItems: items, spend, reports } = schema
@@ -17,10 +19,9 @@ const CATEGORIES_LOCK = 727_006
 export async function summary(db: Db, ai: AiProvider): Promise<AdminSummary> {
   const now = new Date()
   const settings = await getSettings(db)
-  const [total, reserved, waiting, recent, list, [open]] = await Promise.all([
+  const [total, reserved, recent, list, [open]] = await Promise.all([
     getSpend(db, now),
     reservedSpend(db, now, settings.trial),
-    hasForgottenJobs(db),
     recentJobs(db),
     listCategories(db),
     db.select({ total: sql<number>`count(distinct ${reports.imageId})::int` }).from(reports).where(isNull(reports.resolvedAt)),
@@ -29,10 +30,11 @@ export async function summary(db: Db, ai: AiProvider): Promise<AdminSummary> {
   return {
     settings,
     spend: { today: split(total.todayUsd, reserved.todayUsd), period: split(total.countedUsd, reserved.countedUsd) },
-    stopped: waiting && !settings.botPaused ? 'offline' : stopReason(settings, total, ai.estimateImageUsd('batch')),
+    stopped: stopReason(settings, total, ai.estimateImageUsd('batch')),
     jobs: recent,
     categories: list,
     openReports: open!.total,
+    toReview: list.reduce((sum, c) => sum + c.review, 0),
   }
 }
 
@@ -43,13 +45,6 @@ function stopReason(settings: Settings, used: { todayUsd: number; countedUsd: nu
   if (settings.monthlyLimitUsd <= 0) return 'zero'
   if (full(used.countedUsd, settings.monthlyLimitUsd)) return 'month'
   return full(used.todayUsd, settings.dailyLimitUsd) ? 'day' : null
-}
-
-/** Lo que piden en el buscador se toma en segundos. Si lleva minutos esperando, el bot está apagado. */
-async function hasForgottenJobs(db: Db): Promise<boolean> {
-  const [row] = await db.select({ id: jobs.id }).from(jobs)
-    .where(and(eq(jobs.kind, 'search'), eq(jobs.status, 'pending'), lt(jobs.createdAt, sql`now() - interval '5 minutes'`))).limit(1)
-  return Boolean(row)
 }
 
 async function reservedSpend(db: Db, now: Date, trial: boolean) {
@@ -98,7 +93,7 @@ async function recentJobs(db: Db): Promise<AdminJob[]> {
   return rows.map((r) => ({
     ...r,
     query: shownQuery(r.kind, r.query),
-    published: doneOf.get(r.id) ?? 0,
+    made: doneOf.get(r.id) ?? 0,
     costUsd: costOf.get(r.id) ?? 0,
     error: safeError(r.error),
     createdAt: r.createdAt.toISOString(),
@@ -110,6 +105,7 @@ export async function listCategories(db: DbOrTx): Promise<AdminCategory[]> {
     id: categories.id, name: categories.name, active: categories.active,
     published: sql<number>`(count(*) filter (where ${images.status} = 'published'))::int`,
     hidden: sql<number>`(count(*) filter (where ${images.status} = 'hidden'))::int`,
+    review: sql<number>`(count(*) filter (where ${images.status} = 'review'))::int`,
   }).from(categories).leftJoin(images, eq(images.categoryId, categories.id))
     .groupBy(categories.id).orderBy(asc(categories.position), asc(categories.id))
 }
@@ -127,12 +123,15 @@ export async function saveSettings(db: Db, patch: Partial<Settings>): Promise<Se
 }
 
 const thumbOf = and(eq(imageFiles.imageId, images.id), eq(imageFiles.variant, 'w320'))
+const largeFile = alias(imageFiles, 'large_file')
 const card = {
   id: images.id, title: images.title, alt: images.alt, color: images.color, status: images.status, key: imageFiles.key,
 }
 
+type PanelDeps = { db: Db; storage: Storage; secret: string }
+
 export async function listImages(
-  db: Db, storage: Storage,
+  { db, storage, secret }: PanelDeps,
   { status, category, offset, limit }: { status?: ImageStatus; category?: string; offset: number; limit: number },
 ): Promise<AdminImages> {
   const where = and(
@@ -141,18 +140,20 @@ export async function listImages(
   )
   const [rows, [all]] = await Promise.all([
     db.select({
-      ...card, costUsd: images.costUsd, createdAt: images.createdAt,
+      ...card, largeKey: largeFile.key, costUsd: images.costUsd, createdAt: images.createdAt,
       categoryId: categories.id, categoryName: categories.name,
     }).from(images)
       .innerJoin(categories, eq(categories.id, images.categoryId))
       .leftJoin(imageFiles, thumbOf)
+      .leftJoin(largeFile, and(eq(largeFile.imageId, images.id), eq(largeFile.variant, 'w1080')))
       .where(where).orderBy(desc(images.createdAt), asc(images.id)).limit(limit).offset(offset),
     db.select({ total: count() }).from(images).where(where),
   ])
   return {
-    items: rows.map(({ key, categoryId, categoryName, createdAt, ...row }) => ({
+    items: rows.map(({ key, largeKey, categoryId, categoryName, createdAt, ...row }) => ({
       ...row,
-      thumb: key ? storage.url(key) : '',
+      thumb: panelUrl(storage, secret, { ...row, key }),
+      large: panelUrl(storage, secret, { ...row, key: largeKey }),
       category: { id: categoryId, name: categoryName },
       createdAt: createdAt.toISOString(),
     })),
@@ -163,20 +164,21 @@ export async function listImages(
 
 export type StatusResult = 'ok' | 'no-existe' | 'rechazada'
 
-/** Oculta o publica. En los dos casos el dueño ya la revisó, así que sus reportes se cierran. */
+/** Oculta o publica. En los dos casos el dueño ya la revisó, así que sus reportes se cierran. La que estrena sale como nueva. */
 export async function setImageStatus(db: Db, id: string, status: 'published' | 'hidden'): Promise<StatusResult> {
   return db.transaction(async (tx) => {
     const [image] = await tx.select({ status: images.status }).from(images).where(eq(images.id, id)).for('no key update')
     if (!image) return 'no-existe'
     // Lo que no pasó el filtro no se publica desde aquí.
     if (image.status === 'rejected' && status === 'published') return 'rechazada'
-    await tx.update(images).set({ status }).where(eq(images.id, id))
+    const debut = image.status === 'review' && status === 'published'
+    await tx.update(images).set({ status, ...(debut && { createdAt: new Date() }) }).where(eq(images.id, id))
     await closeReports(tx, id)
     return 'ok'
   })
 }
 
-export async function listReports(db: Db, storage: Storage): Promise<AdminReport[]> {
+export async function listReports({ db, storage, secret }: PanelDeps): Promise<AdminReport[]> {
   const total = sql<number>`count(*)::int`
   const rows = await db.select({ ...card, total }).from(reports)
     .innerJoin(images, eq(images.id, reports.imageId))
@@ -192,7 +194,7 @@ export async function listReports(db: Db, storage: Storage): Promise<AdminReport
   return rows.map(({ id, key, ...row }) => ({
     ...row,
     imageId: id,
-    thumb: key ? storage.url(key) : '',
+    thumb: panelUrl(storage, secret, { id, status: row.status, key }),
     reasons: reasons.filter((r) => r.imageId === id).map((r) => ({ reason: r.reason as ReportReason, count: r.count })),
   }))
 }
@@ -219,7 +221,7 @@ export async function createCategory(db: Db, name: string): Promise<CategoryResu
     for (let n = 2; taken.has(id); n++) id = `${base}-${n}`
     const position = Math.max(-1, ...all.map((c) => c.position)) + 1
     await tx.insert(categories).values({ id, name, position })
-    return { id, name, active: true, published: 0, hidden: 0 }
+    return { id, name, active: true, published: 0, hidden: 0, review: 0 }
   })
 }
 

@@ -9,7 +9,6 @@ import { ApiError, createRouter, identify, type Deps } from './context.ts'
 import { adminRoutes } from './routes/admin.ts'
 import { authRoutes } from './routes/auth.ts'
 import { categoryRoutes } from './routes/categories.ts'
-import { creationRoutes } from './routes/creations.ts'
 import { downloadRoutes } from './routes/download.ts'
 import { favoriteRoutes } from './routes/favorites.ts'
 import { feedRoutes } from './routes/feed.ts'
@@ -40,7 +39,6 @@ export function createApp(deps: Deps) {
     .route('/', reportRoutes(deps))
     .route('/', imageRoutes(deps))
     .route('/', searchRoutes(deps))
-    .route('/', creationRoutes(deps))
     .route('/', favoriteRoutes(deps))
     .route('/', adminRoutes(deps))
     .all('*', () => { throw new ApiError(404, 'no-existe', 'No encontramos lo que buscas.') })

@@ -26,7 +26,5 @@ const HOUR_MS = 60 * 60 * 1000
 export const createLimits = () => ({
   /** Cada conexión suma una vez por hora a la popularidad de una imagen. */
   popularity: createLimiter(1, HOUR_MS),
-  /** Mientras el correo no se confirme, abrir más cuentas no debe dar más imágenes sin fin. */
-  creations: createLimiter(6, 24 * HOUR_MS),
 })
 export type Limits = ReturnType<typeof createLimits>

@@ -1,12 +1,12 @@
 import { brand } from '@vizora/shared'
 import { Link } from 'react-router'
-import { CREATIONS_PER_DAY, REPORTS_TO_HIDE } from '../../lib/limits.ts'
+import { REPORTS_TO_HIDE } from '../../lib/limits.ts'
 import { LegalPage } from './LegalPage.tsx'
 
 /* PENDIENTE DEL DUEÑO: revisar este texto, sobre todo el uso de las imágenes, y agregar un correo de contacto. */
 export function TermsPage() {
   return (
-    <LegalPage title="Términos de uso" updated="27 de diciembre de 2026">
+    <LegalPage title="Términos de uso" updated="29 de diciembre de 2026">
       <p>Al usar {brand.name} aceptas estas reglas. Si no estás de acuerdo, no lo uses.</p>
 
       <h2>Las imágenes están creadas con IA</h2>
@@ -21,13 +21,6 @@ export function TermsPage() {
         otras personas. Si vas a usar una en un negocio, compruébalo antes.
       </p>
       <p>No las presentes como fotos reales para engañar a alguien.</p>
-
-      <h2>Pedir imágenes nuevas</h2>
-      <p>
-        Con una cuenta puedes pedir hasta {CREATIONS_PER_DAY} veces al día que creemos imágenes de una búsqueda. Lo que
-        se crea queda en la galería para todos. No se aceptan pedidos de personas reales, marcas, personajes con dueño,
-        contenido sexual ni violencia explícita.
-      </p>
 
       <h2>Tu cuenta</h2>
       <p>

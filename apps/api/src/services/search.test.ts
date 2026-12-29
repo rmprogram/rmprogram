@@ -1,6 +1,6 @@
 import { createFakeAi, type AiProvider } from '@vizora/ai'
 import { schema, updateSettings } from '@vizora/db'
-import { searchResultSchema } from '@vizora/shared'
+import { pageSchema } from '@vizora/shared'
 import { desc, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { createTestApp, insertImages } from '../testing.ts'
@@ -49,7 +49,7 @@ const find = (q: string, ai = stubAi().ai, extra: { offset?: number; limit?: num
 const get = async (q: string, visitor = t.visitor(), query = '') => {
   const r = await visitor.get(`/search?q=${encodeURIComponent(q)}${query}`)
   expect(r.status).toBe(200)
-  return searchResultSchema.parse(await r.json())
+  return pageSchema.strict().parse(await r.json())
 }
 
 describe('palabras y significado', () => {
@@ -156,13 +156,12 @@ describe('páginas', () => {
 })
 
 describe('GET /search', () => {
-  test('canCreate es verdadero con 11 y falso con 12', async () => {
+  test('con pocos resultados responde solo con ellos, sin ofrecer crear', async () => {
     await insertImages(t.db, Array.from({ length: 11 }, (_, i) => ({ title: `Gato ${i}`, categoryId: 'animales', embedding: FAR })))
-    expect((await get('gato')).canCreate).toBe(true)
-    await add('Gato doce')
-    const full = await get('gato', t.visitor(), '&limit=5')
-    expect(full).toMatchObject({ canCreate: false, nextOffset: 5 })
-    expect(full.items).toHaveLength(5)
+    const page = await get('gato', t.visitor(), '&limit=5')
+    expect(Object.keys(page).sort()).toEqual(['items', 'nextOffset'])
+    expect(page.items).toHaveLength(5)
+    expect(page.nextOffset).toBe(5)
     expect((await get('gato', t.visitor(), '&offset=10&limit=5')).nextOffset).toBeNull()
   })
 
@@ -179,8 +178,7 @@ describe('GET /search', () => {
   })
 
   test('no guarda ni puntúa lo que no tiene letras ni números', async () => {
-    for (const q of ['', '🐱', '%_\'"']) expect(await get(q)).toMatchObject({ items: [], canCreate: false, nextOffset: null })
-    expect((await get('')).canCreate).toBe(false)
+    for (const q of ['', '🐱', '%_\'"']) expect(await get(q)).toMatchObject({ items: [], nextOffset: null })
     expect(await t.db.select().from(schema.searches)).toEqual([])
     expect(await t.db.select().from(schema.events)).toEqual([])
   })
@@ -206,7 +204,7 @@ describe('GET /search', () => {
   })
 
   test('sin resultados se guarda con cero y no suma puntos', async () => {
-    expect((await get('dinosaurio')).canCreate).toBe(true)
+    expect((await get('dinosaurio')).items).toEqual([])
     expect(await t.db.select().from(schema.searches)).toMatchObject([{ results: 0 }])
     expect(await t.db.select().from(schema.events)).toEqual([])
   })

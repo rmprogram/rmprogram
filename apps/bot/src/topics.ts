@@ -1,6 +1,6 @@
 import { schema, type Db } from '@vizora/db'
-import { SEARCH_CREATE_THRESHOLD, FEED_PAGE_SIZE } from '@vizora/shared'
-import { and, asc, desc, eq, gt, sql } from 'drizzle-orm'
+import { FEED_PAGE_SIZE } from '@vizora/shared'
+import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm'
 
 export type Topic = { categoryId: string; topic?: string }
 
@@ -9,16 +9,18 @@ const DEMAND_SHARE = 0.6
 /** Veces que puede repetirse un mismo pedido en una tanda. */
 const PER_DEMAND = 2
 const RECENT_DAYS = 14
+/** Con menos resultados que estos, una búsqueda señala algo que falta. */
+const FEW_RESULTS = 12
 /** Pedidos distintos que cuentan de una misma persona, para que nadie decida solo lo que se crea. */
 const PER_PERSON = 3
 /** Categorías queridas entre las que se reparte la mitad de lo que no es demanda. */
 const LIKED_CATEGORIES = 6
 
-/** Categorías activas, primero las que tienen menos imágenes. */
+/** Categorías activas, primero las que tienen menos imágenes. Cuentan las que esperan revisión. */
 export async function activeCategories(db: Db) {
   const { categories, images } = schema
   return db.select({ id: categories.id, name: categories.name }).from(categories)
-    .leftJoin(images, and(eq(images.categoryId, categories.id), eq(images.status, 'published')))
+    .leftJoin(images, and(eq(images.categoryId, categories.id), inArray(images.status, ['review', 'published'])))
     .where(eq(categories.active, true))
     .groupBy(categories.id)
     .orderBy(sql`count(${images.id})`, asc(categories.position), asc(categories.id))
@@ -37,7 +39,12 @@ async function scarceSearches(db: Db, limit: number): Promise<{ topic: string; c
       where normalized <> '' and viewer_id is not null and created_at > now() - make_interval(days => ${RECENT_DAYS})
       group by normalized, viewer_id
     ), scarce as (
-      select normalized from recent group by normalized having max(results) < ${SEARCH_CREATE_THRESHOLD}
+      select normalized from recent group by normalized having max(results) < ${FEW_RESULTS}
+        -- Mientras el dueño no revise lo que ya se creó de esto, no se encarga más.
+        and not exists (
+          select 1 from images i where i.status = 'review'
+            and i.search @@ plainto_tsquery('spanish', vizora_unaccent(normalized))
+        )
     ), matched as (
       select s.normalized, (
         select i.category_id from images i join categories c on c.id = i.category_id
@@ -76,7 +83,7 @@ async function exhaustedCategories(db: Db, limit: number): Promise<string[]> {
     select f.category_id as id from followed f
     join categories c on c.id = f.category_id and c.active
     where (
-      select count(*) from images i where i.category_id = f.category_id and i.status = 'published'
+      select count(*) from images i where i.category_id = f.category_id and i.status in ('review', 'published')
         and not exists (select 1 from impressions p where p.viewer_id = f.viewer_id and p.image_id = i.id)
     ) < ${FEED_PAGE_SIZE}
     group by f.category_id order by count(*) desc, f.category_id

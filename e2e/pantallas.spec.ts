@@ -219,19 +219,13 @@ test.describe('buscar', () => {
     await expect(page.getByRole('link', { name: 'Comida' }).and(page.locator('[aria-current=page]'))).toBeVisible()
   })
 
-  test('crear imágenes muestra el avance y luego las imágenes', async ({ page }) => {
-    test.setTimeout(150_000)
+  test('una búsqueda sin imágenes lleva a las categorías y no ofrece crearlas', async ({ page }) => {
     await conCuenta(page)
     await abrir(page, `/buscar?q=${await temaNuevo(page)}`)
-    await page.getByRole('button', { name: 'Crear imágenes de esto' }).click()
-    await expect(page.getByText(/Tu pedido está en la fila|Creando 2 imágenes/)).toBeVisible()
-    await expect(page.getByRole('list', { name: 'Recién creadas' }).getByRole('listitem')).toHaveCount(2, { timeout: 90_000 })
-  })
-
-  test('pedir imágenes sin cuenta abre el registro', async ({ page }) => {
-    await abrir(page, `/buscar?q=${await temaNuevo(page)}`)
-    await page.getByRole('button', { name: 'Crear imágenes de esto' }).click()
-    await expect(page.getByRole('dialog', { name: 'Crea tu cuenta para pedir imágenes' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No encontramos imágenes de eso' })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)
+    await page.getByRole('link', { name: 'Ver categorías' }).click()
+    await expect(page).toHaveURL('/buscar')
   })
 })
 
