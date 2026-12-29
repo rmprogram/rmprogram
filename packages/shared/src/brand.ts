@@ -15,4 +15,6 @@ export const brand = {
   },
   /** Ruta pública del logo. */
   logo: '/logo.svg',
+  /** El mismo logo en PNG para los correos: Gmail no muestra SVG. */
+  logoMail: '/logo-correo.png',
 } as const

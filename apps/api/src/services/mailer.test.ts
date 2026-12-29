@@ -25,6 +25,12 @@ test('manda el correo por Brevo con el remitente configurado', async () => {
   })
 })
 
+test('con diseño manda también la versión sin formato', async () => {
+  const request = vi.fn<typeof fetch>(async () => new Response('{"messageId":"1"}', { status: 201 }))
+  await createMailer(env, request).send({ ...mail, html: '<p>Hola</p>' })
+  expect(JSON.parse(String(request.mock.calls[0]![1]?.body))).toMatchObject({ textContent: mail.text, htmlContent: '<p>Hola</p>' })
+})
+
 test('si Brevo lo rechaza avisa el motivo sin el correo, el enlace ni la clave', async () => {
   const request = vi.fn<typeof fetch>(async () => Response.json(
     { code: 'unauthorized', message: 'ana@prueba.test clave-de-correo' }, { status: 401 }))

@@ -169,6 +169,7 @@ describe('recuperar contraseña', () => {
     const link = new URL(t.mails[0]!.text.match(/http\S+/)![0])
     expect(link.origin + link.pathname).toBe(`${WEB}/recuperar`)
     const token = link.searchParams.get('token')!
+    expect(t.mails[0]!.html).toContain(`href="${link.href}"`)
 
     const reset = () => t.browser().post('/auth/reset-password', { token, newPassword: 'otra-clave-9' })
     expect((await reset()).status).toBe(200)

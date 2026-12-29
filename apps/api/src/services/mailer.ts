@@ -1,7 +1,8 @@
 import { brand } from '@vizora/shared'
 import type { Env } from '../env.ts'
 
-export type Mail = { to: string; subject: string; text: string }
+/** `text` va siempre: es lo que se lee donde no se muestra el diseño. */
+export type Mail = { to: string; subject: string; text: string; html?: string }
 export interface Mailer { send(mail: Mail): Promise<void> }
 
 /** En desarrollo siempre: el correo se lee en la consola. */
@@ -11,12 +12,13 @@ export const canSendMail = (env: Env): boolean => Boolean(env.BREVO_API_KEY) || 
 export function createMailer(env: Env, request: typeof fetch = fetch): Mailer {
   if (env.BREVO_API_KEY) {
     return {
-      async send({ to, subject, text }) {
+      async send({ to, subject, text, html }) {
         const response = await request('https://api.brevo.com/v3/smtp/email', {
           method: 'POST',
           headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
           body: JSON.stringify({
             sender: { name: brand.name, email: env.MAIL_FROM }, to: [{ email: to }], subject, textContent: text,
+            ...(html && { htmlContent: html }),
           }),
           signal: AbortSignal.timeout(15_000),
         })

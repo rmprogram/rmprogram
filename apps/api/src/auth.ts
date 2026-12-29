@@ -7,6 +7,7 @@ import { bearer } from 'better-auth/plugins'
 import { eq } from 'drizzle-orm'
 import { APP_ORIGINS } from './app.ts'
 import type { Deps } from './context.ts'
+import { resetMail } from './services/emails.ts'
 import { createMailer } from './services/mailer.ts'
 
 /** Cabecera interna con la dirección de quien llama. La pone `routes/auth.ts`, nunca el cliente. */
@@ -40,9 +41,7 @@ function createAuth({ db, env, mailer = createMailer(env) }: Deps) {
       async sendResetPassword({ user: person, token }) {
         // Sin esperar: la respuesta tarda lo mismo exista o no la cuenta.
         void mailer.send({
-          to: person.email,
-          subject: `Cambia tu contraseña de ${brand.name}`,
-          text: `Entra aquí para poner una contraseña nueva. El enlace dura una hora.\n\n${webUrl}/recuperar?token=${token}`,
+          to: person.email, ...resetMail({ webUrl, link: `${webUrl}/recuperar?token=${token}` }),
         }).catch((error) => console.error('No se pudo enviar el correo:', error))
       },
     },
