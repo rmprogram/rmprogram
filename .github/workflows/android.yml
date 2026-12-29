@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      VITE_API_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.api_url || github.event_name == 'push' && 'https://vizora-production.up.railway.app' || '' }}
+      VITE_API_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.api_url || github.event_name == 'push' && 'https://mivizora.up.railway.app' || '' }}
       # Solo hace falta si los enlaces compartidos usan otro dominio que el servidor.
       APP_LINK_HOST: ${{ vars.APP_LINK_HOST }}
     steps:
