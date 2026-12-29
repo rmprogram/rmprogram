@@ -1,6 +1,8 @@
-import { schema } from '@vizora/db'
+import { createFakeAi, type AiProvider } from '@vizora/ai'
+import { schema, updateSettings } from '@vizora/db'
 import { eq } from 'drizzle-orm'
-import { afterAll, beforeEach, expect, test } from 'vitest'
+import { afterAll, beforeEach, expect, test, vi } from 'vitest'
+import { runDaily } from './daily.ts'
 import { createJob } from './pipeline.ts'
 import { createTestBot } from './testing.ts'
 import { claimSearchJob, runWorker } from './worker.ts'
@@ -30,4 +32,25 @@ test('atiende lo que llega y se detiene con la señal', async () => {
   await expect.poll(async () => (await t.db.select().from(schema.generationJobs).where(eq(schema.generationJobs.id, id)))[0]!.status, { timeout: 15_000 }).toBe('done')
   stop.abort()
   await running
+})
+
+test('publica un lote diario apenas está listo, también con el bot en pausa', async () => {
+  await updateSettings(t.db, { dailyLimitUsd: 0.04 })
+  const fake = createFakeAi()
+  let ready = false
+  const ai: AiProvider = { ...fake, readBatch: async (id) => (ready ? fake.readBatch(id) : { status: 'running', results: [] }) }
+  const deps = { ...t.deps, ai, waitForBatch: false }
+  await runDaily(deps)
+  await updateSettings(t.db, { botPaused: true })
+  const stop = new AbortController()
+  const worker = runWorker(deps, { signal: stop.signal, idleMs: 5, collectMs: 5 })
+  try {
+    await new Promise((done) => setTimeout(done, 60))
+    expect(await t.db.select().from(schema.images)).toHaveLength(0)
+    ready = true
+    await vi.waitFor(async () => expect(await t.db.select().from(schema.images)).toHaveLength(3), { timeout: 5000 })
+  } finally {
+    stop.abort()
+    await worker
+  }
 })
