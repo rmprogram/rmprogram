@@ -86,3 +86,14 @@ test('cada categoría con imágenes trae la portada más popular, y si empatan l
   expect(cover('unas')?.title).toBe('Uña popular')
   expect(cover('autos')).toMatchObject({ title: 'Auto nuevo', saved: true })
 })
+
+test('la portada evita las fotos casi negras mientras haya otra', async () => {
+  await add('Uña de noche', { popularity: 9, color: '#080818' })
+  await add('Uña clara', { popularity: 1, color: '#c8b8a8' })
+  await add('Uña azul oscuro', { popularity: 0, color: '#1020c8' })
+  await add('Auto de noche', { categoryId: 'autos', color: '#181818' })
+
+  const { items } = categoriesSchema.parse(await (await t.visitor().get('/categories')).json())
+  expect(items.map((c) => [c.id, c.cover?.title])).toEqual(
+    expect.arrayContaining([['unas', 'Uña clara'], ['autos', 'Auto de noche']]))
+})
