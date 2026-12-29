@@ -75,3 +75,18 @@ test('una categoría que alguien está agotando cuenta como demanda', async () =
   const chosen = await chooseTopics(t.db, 5)
   expect(chosen.filter((c) => c.categoryId === 'autos').length).toBeGreaterThanOrEqual(2)
 })
+
+test('de lo que se reparte, la mitad va a las categorías que más guardan y descargan', async () => {
+  const { vectors } = await t.ai.embed(['x'])
+  const image = (id: string, categoryId: string, popularity: number) => ({
+    id, categoryId, popularity, title: id, description: '', alt: '', prompt: '', shape: 'square' as const,
+    width: 1, height: 1, color: '#000000', embedding: vectors[0]!, model: 'x', tags: [],
+  })
+  await t.db.insert(schema.images).values([image('a', 'motos', 9), image('b', 'motos', 4), image('c', 'flores', 2), image('d', 'comida', 0)])
+  const chosen = (await chooseTopics(t.db, 12)).map((c) => c.categoryId)
+  const times = (id: string) => chosen.filter((c) => c === id).length
+  expect(times('motos') + times('flores')).toBe(6)
+  expect(times('motos')).toBeGreaterThanOrEqual(times('flores'))
+  // Lo demás sigue llenando las que tienen menos.
+  expect(new Set(chosen).size).toBe(8)
+})

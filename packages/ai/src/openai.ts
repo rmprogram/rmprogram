@@ -15,21 +15,25 @@ const MODERATION_MODEL = 'omni-moderation-latest'
 /** Lotes recientes entre los que se busca uno en duda. */
 const MAX_LISTED = 300
 const BATCH_ENDPOINT = '/v1/images/generations'
+/** Títulos existentes que se le muestran a GPT para que no los repita. */
+const MAX_AVOID = 200
 /** Esperas entre reintentos de fallas pasajeras. */
 const DELAYS = [1000, 2000, 4000]
 
 const IDEA_RULES = `Escribes ideas para una galería de inspiración: la gente entra a buscar ideas para su casa, su ropa, sus uñas o su cena, las guarda y las copia.
-Prohibido: personas reales, marcas, logotipos, personajes con dueño, contenido sexual, violencia y menores en situaciones delicadas. Las personas son siempre adultas.
+Prohibido: personas reales, marcas y logotipos que existen o que se les parezcan, personajes con dueño, contenido sexual, violencia y menores en situaciones delicadas. Las personas son siempre adultas.
 Cada idea se entiende de un vistazo y se puede hacer en la vida real: di colores, materiales y formas concretas.
-"temas" trae un punto de partida para cada idea: usa uno distinto en cada una y dale un detalle propio. Si hay "tema", todas tratan de eso.
+"temas" trae un punto de partida para cada idea, en orden: dale a cada una un detalle propio. Si hay "tema", todas tratan de eso, cada una con otro enfoque.
+Cuando el punto de partida empieza con "libre", inventas tú: algo que la gente buscaría en esta categoría, concreto, que sorprenda y que no se parezca a nada de "yaExisten". Las dos palabras que siguen son una chispa para salir de lo de siempre: piensa a qué te recuerdan y elige desde ahí el tipo, la forma o el uso. No tienen que verse en la imagen; si puestas tal cual quedan raras o poco prácticas, no las pongas. Antes de escribirla, pregúntate si alguien la guardaría para copiarla, comprarla o ponerla de fondo.
+"gustan" son los títulos que más guarda y descarga la gente aquí. Sirven para entender su gusto (tipo de motivo, colores, ambiente) y seguirlo en más o menos una de cada tres ideas, siempre con otro motivo.
 "foto" dice cómo se ven las imágenes de esta categoría: respétalo en "prompt". Si el "tema" muestra otra cosa, manda el tema y de "foto" toma solo la textura y el encuadre.
 "ambientes" trae la luz y los colores de cada idea, en orden. Síguelos aunque "foto" sugiera otros, salvo que el tema los haga imposibles, y dilo en "prompt". El motivo siempre se ve claro y bien iluminado, también de noche.
 Si salen personas, cambia de una idea a otra el tono de piel (de muy clara a muy oscura), la edad y el tipo de pelo, y dilo en "prompt".
-"prompt" describe la imagen con detalle: tema, lugar, luz, encuadre y texturas. "texto" dice si puede llevar palabras; si no viene, ninguna.
+"prompt" describe la imagen con detalle: tema, lugar, luz, encuadre y texturas. "texto" dice si puede llevar palabras o una marca inventada; si no viene, ninguna. Si la gente pide una marca real, haz el mismo tipo de producto con una marca inventada, sin copiar su emblema, sus colores de siempre ni un modelo reconocible, y no la nombres en ningún campo.
 Si es una foto, debe parecer tomada por una persona en un lugar real: luz creíble, objetos con uso, pequeñas imperfecciones, colores naturales y composición sin simetría perfecta. Evita la piel lisa como plástico, el brillo exagerado, los colores saturados, los fondos irreales y las manos con dedos de más.
 Varía el encuadre, el lugar y los objetos: que dos ideas no parezcan tomadas en el mismo cuarto. Unas tres de cada cuatro en vertical (portrait), el resto cuadradas u horizontales.
 Los títulos son cortos y naturales, en español, como los escribiría quien busca. También en español la descripción, el texto alternativo y las etiquetas (de 3 a 6, en minúsculas).
-No repitas ni imites los títulos que ya existen.`
+No repitas ni imites los títulos que ya existen, ni la misma idea con otras palabras: cambia el motivo, no solo el color o el lugar.`
 
 const ideasSchema = z.object({ ideas: z.array(ideaSchema) })
 
@@ -132,8 +136,8 @@ export function createOpenAiProvider(
     if (!textModel) throw new Error('Falta la variable OPENAI_TEXT_MODEL con el modelo de texto de OpenAI.')
     const price = textPrice(env)
     const maxOutput = 2000 + count * 600
-    // Instrucciones, esquema y hasta 100 títulos caben de sobra en 6.000 tokens.
-    return { textModel, price, maxOutput, maxUsd: (6000 * price.input + maxOutput * price.output) / 1e6 }
+    // Instrucciones, esquema y hasta 200 títulos caben de sobra en 10.000 tokens.
+    return { textModel, price, maxOutput, maxUsd: (10_000 * price.input + maxOutput * price.output) / 1e6 }
   }
 
   async function readLines(fileId: string): Promise<Record<string, any>[]> {
@@ -171,17 +175,19 @@ export function createOpenAiProvider(
     generate: ({ prompt, shape }) => generateVariant({ prompt, model, quality, size: sizeOf(shape) }),
     generateVariant,
 
-    async writeIdeas({ category, count, topic, avoid }) {
+    async writeIdeas({ category, count, topic, avoid, made, liked = [] }) {
       const { textModel, price, maxOutput } = textSetup(count)
-      const brief = briefFor(category.id, count)
+      const { temas, ...look } = briefFor(category.id, count, made)
       const response = await call('paid', () => client.responses.create({
         model: textModel,
         instructions: IDEA_RULES,
         input: JSON.stringify({
           pide: `Escribe ${count} ideas`,
           categoria: category.name,
-          ...(topic ? { tema: topic.slice(0, 100), ...(brief && { foto: brief.foto, texto: brief.texto, ambientes: brief.ambientes }) } : brief),
-          yaExisten: avoid.slice(-100).map((title) => title.slice(0, 80)),
+          ...(topic ? { tema: topic.slice(0, 100) } : { temas }),
+          ...look,
+          ...(liked.length > 0 && { gustan: liked.map((title) => title.slice(0, 80)) }),
+          yaExisten: avoid.slice(-MAX_AVOID).map((title) => title.slice(0, 80)),
         }),
         max_output_tokens: maxOutput,
         store: false,

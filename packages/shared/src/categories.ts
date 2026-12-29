@@ -26,6 +26,16 @@ export const CATEGORIES: readonly CategorySeed[] = [
   { id: 'autos', name: 'Autos' },
   { id: 'motos', name: 'Motos' },
   { id: 'fantasia', name: 'Fantasía' },
+  { id: 'viajes', name: 'Viajes' },
+  { id: 'joyeria', name: 'Joyería y accesorios' },
+  { id: 'zapatos', name: 'Zapatos' },
+  { id: 'ejercicio', name: 'Ejercicio' },
+  { id: 'escritorios', name: 'Escritorios' },
+  { id: 'lectura', name: 'Libros y lectura' },
+  { id: 'frases', name: 'Frases' },
+  { id: 'retro', name: 'Retro' },
+  { id: 'espacio', name: 'Espacio' },
+  { id: 'curiosidades', name: 'Cosas curiosas' },
 ]
 
 /** Categorías de la prueba de 5 USD: las más buscadas y las que eligió el dueño, unas 24 imágenes en cada una. */

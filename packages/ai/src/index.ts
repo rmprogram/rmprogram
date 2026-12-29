@@ -1,3 +1,4 @@
+export { realBrand } from './brands.ts'
 import { createFakeAi } from './fake.ts'
 import { createOpenAiProvider } from './openai.ts'
 import type { AiProvider } from './types.ts'

@@ -10,12 +10,11 @@ export type Guide = {
   temas: string[]
   /** La imagen puede llevar unas pocas palabras escritas. En las demás categorías, ninguna. */
   conTexto?: true
+  /** Se ven productos con marca: el bot la inventa. */
+  marca?: true
   /** Lo que está subiendo. Caduca: cambiar con cada informe. */
   tendencias?: string[]
 }
-
-/** Parte de las ideas que sale de tendencias. El resto es lo de siempre, que no pasa de moda. */
-const TREND_SHARE = 0.2
 
 export const GUIDES: Record<string, Guide> = {
   unas: {
@@ -34,7 +33,8 @@ export const GUIDES: Record<string, Guide> = {
     tendencias: ['bosque húmedo con musgo', 'reflejos tornasol', 'cuadros escoceses'],
   },
   moda: {
-    foto: 'Prendas dobladas vistas desde arriba sobre cemento o alfombra, o conjunto completo sobre una persona adulta encuadrada del cuello hacia abajo. Arrugas y caída de tela reales, sin logotipos.',
+    foto: 'Prendas dobladas vistas desde arriba sobre cemento o alfombra, o conjunto completo sobre una persona adulta encuadrada del cuello hacia abajo. Arrugas y caída de tela reales.',
+    marca: true,
     temas: ['jean recto con camisa blanca', 'conjunto cómodo para la universidad', 'look de oficina sencillo', 'vestido de verano con sandalias', 'abrigo largo con tejido', 'conjunto de lino', 'ropa para un viaje', 'look para una cita', 'todo en tonos café', 'capas para el frío', 'falda larga con zapatillas', 'básicos para armar un clóset', 'jean ancho lavado', 'pantalón cargo', 'sudadera con medio cierre', 'camisetas básicas en tonos tierra apiladas', 'conjunto deportivo ordenado en el piso', 'gorras lisas apiladas'],
     tendencias: ['falda de lentejuelas de día', 'cartera de mostacillas', 'tartán en una sola prenda', 'ropa de montaña con prendas clásicas'],
   },
@@ -107,7 +107,8 @@ export const GUIDES: Record<string, Guide> = {
     tendencias: ['boda en el bosque con musgo', 'detalles de cisne y plumas'],
   },
   bebidas: {
-    foto: 'Vaso transparente con capas, hielo y gotas de frío, en la mano, en una barra, en la playa, en un picnic o frente a un fondo liso de color. Vasos lisos, sin marca.',
+    foto: 'Vaso transparente con capas, hielo y gotas de frío, en la mano, en una barra, en la playa, en un picnic o frente a un fondo liso de color. Vasos lisos o con un logo inventado.',
+    marca: true,
     temas: ['té con leche y perlas de tapioca', 'limonada rosada', 'café helado en capas', 'batido de fresa', 'jugos de colores en botellas', 'té verde batido con leche', 'granizado de frutas', 'smoothie verde', 'chocolate caliente', 'limonada con hierbabuena', 'frappé con crema', 'agua de frutas en jarra'],
     tendencias: ['soda con especias', 'bebidas con cítricos poco comunes', 'bebidas en frascos de boticario'],
   },
@@ -117,73 +118,146 @@ export const GUIDES: Record<string, Guide> = {
     tendencias: ['ramo con helechos y musgo', 'lazos a cuadros en el ramo'],
   },
   negocios: {
-    foto: 'Local pequeño real, limpio y ordenado, visto desde la entrada o desde el mostrador. Líneas rectas, luces encendidas, productos sin marca.',
+    foto: 'Local pequeño real, limpio y ordenado, visto desde la entrada o desde el mostrador. Líneas rectas, luces encendidas, productos y letreros de marcas inventadas.',
     conTexto: true,
+    marca: true,
     temas: ['barbería con sillas negras y espejos', 'cafetería chica con barra de madera', 'carrito de comida con toldo', 'minimercado con estantes ordenados', 'puesto de jugos', 'tienda de ropa con percheros', 'cartel de vereda', 'salón de uñas', 'nevera de bebidas en una tienda', 'mostrador con vitrina', 'fachada de barrio con letrero', 'florería pequeña', 'empaques para llevar'],
     tendencias: ['local con mostrador lacado', 'local con muros de revoque crudo'],
   },
   diseno: {
     foto: 'Pieza terminada: afiche, etiqueta, empaque o estampado, plana o puesta sobre el objeto real. Pocos colores, buena jerarquía y espacio libre. Todo inventado.',
     conTexto: true,
+    marca: true,
     temas: ['afiche tipográfico de dos colores', 'frase corta escrita a mano', 'sello redondo para una cafetería', 'etiqueta para frasco', 'camiseta con estampado en la espalda', 'empaque de barras de colores', 'afiche con degradado en 3D', 'menú ilustrado', 'hoja de stickers', 'vaso con ilustración', 'afiche de comida con fondo de color', 'paleta de colores con texturas'],
     tendencias: ['letras gruesas y redondas', 'collage de recortes analógicos'],
   },
   motos: {
-    foto: 'Moto sin marca ni insignias, en una calle, garaje, playa, carretera o mirador. Cambia el ángulo (de lado, de frente, de atrás, detalle), el tipo de moto y su color. Foto de celular bien hecha, con reflejos y algo de polvo.',
+    foto: 'Moto de una marca inventada, con su emblema en el tanque, en una calle, garaje, playa, carretera o mirador. Cambia el ángulo (de lado, de frente, de atrás, detalle), el tipo de moto y su color. Foto de celular bien hecha, con reflejos y algo de polvo.',
+    marca: true,
     temas: ['scooter negra en la ciudad', 'deportiva azul en el estacionamiento', 'clásica restaurada', 'doble propósito en camino de tierra', 'moto en un mirador', 'casco sobre el asiento', 'detalle del tablero', 'moto de noche con luces de ciudad', 'garaje ordenado', 'scooter blanca frente a una pared'],
   },
   autos: {
-    foto: 'Auto sin marca ni insignias en un lugar real, con polvo, reflejos y luz de atardecer.',
-    temas: ['clásico restaurado', 'camioneta en la montaña', 'convertible en la costa', 'interior con cuero gastado', 'furgoneta para viajar', 'auto bajo la lluvia', 'taller con herramientas', 'ruta al atardecer', 'deportivo japonés de los noventa sin insignias', 'camioneta doble cabina en la nieve', 'auto imaginario con su plano técnico'],
+    foto: 'Auto de una marca inventada, con su propio emblema y una parrilla que no existe, en un lugar real, con polvo, reflejos y luz de atardecer.',
+    marca: true,
+    temas: ['clásico restaurado', 'camioneta en la montaña', 'convertible en la costa', 'interior con cuero gastado', 'furgoneta para viajar', 'auto bajo la lluvia', 'taller con herramientas', 'ruta al atardecer', 'deportivo japonés de los noventa', 'camioneta doble cabina en la nieve', 'auto imaginario con su plano técnico'],
   },
   fantasia: {
     foto: 'Escena con aire de cine o de libro ilustrado, luz con dirección clara y texturas creíbles. Un solo punto de interés.',
     temas: ['bosque encantado', 'castillo entre nubes', 'biblioteca mágica', 'puerta a otro mundo', 'dragón dormido', 'pueblo de hadas', 'faro en el cielo', 'jardín nocturno que brilla', 'templo hecho de bloques', 'portal de piedra con raíces', 'isla de bloques con cascada', 'glorieta entre árboles violetas'],
     tendencias: ['hadas y brillo suave', 'pociones y frascos de vidrio', 'reina cisne'],
   },
+  viajes: {
+    foto: 'Foto de viaje tomada con celular o cámara compacta: a media calle, desde una ventana o con el equipaje a la vista. Gente de paso y de espaldas. Lugares inventados, sin monumentos famosos ni letreros de ciudades.',
+    temas: ['maleta de mano ordenada', 'callejón con faroles', 'tren entre montañas', 'mercado de especias', 'cabaña sobre el agua', 'desayuno con vista', 'mapa y libreta sobre la mesa', 'pueblo blanco junto al mar', 'carpa bajo las estrellas', 'ferry al amanecer', 'ruta en casa rodante', 'ventana de avión sobre nubes', 'hostal con patio', 'puente colgante en la selva'],
+    tendencias: ['viaje lento en tren nocturno', 'pueblos poco conocidos'],
+  },
+  joyeria: {
+    foto: 'Pieza en primer plano, puesta sobre una persona adulta o apoyada en piedra, tela, madera o vidrio. Metal con reflejos y pequeñas marcas de uso.',
+    marca: true,
+    temas: ['anillos finos apilados', 'collar de cuentas de colores', 'aretes grandes de resina', 'pulsera tejida', 'reloj clásico con correa de cuero', 'cadena gruesa con dije', 'perlas irregulares', 'lentes de sol de los setenta', 'bolso de mimbre', 'cinturón ancho', 'pañuelo de seda estampado', 'joyero con cajones', 'piercings delicados en la oreja', 'broche antiguo en un abrigo'],
+    tendencias: ['cartera de mostacillas', 'dijes de recuerdos en una cadena'],
+  },
+  zapatos: {
+    foto: 'Par de zapatos de una marca inventada, puestos o apoyados en el suelo, visto de lado, desde arriba o en un paso. Cuero con pliegues, cordones reales y algo de polvo.',
+    marca: true,
+    temas: ['zapatillas blancas de lona', 'botas de cuero hasta la rodilla', 'sandalias trenzadas', 'mocasines con medias', 'tacones bajos de color', 'zuecos de madera', 'botas de montaña con barro', 'alpargatas de verano', 'zapatillas gruesas de colores', 'zapatos de baile', 'balerinas con cinta', 'estante con zapatos ordenados', 'botas de lluvia en un charco'],
+    tendencias: ['balerina deportiva', 'botín de encaje'],
+  },
+  ejercicio: {
+    foto: 'Persona adulta en movimiento o equipo recién usado, con sudor, tiza o pasto a la vista. Cuerpos variados, ropa lisa o de una marca inventada, luz del lugar.',
+    marca: true,
+    temas: ['yoga en la terraza', 'correr en un puente', 'pesas en casa', 'bicicleta de montaña', 'nado en aguas abiertas', 'estiramiento en el piso', 'cancha de barrio al atardecer', 'escalada en roca', 'boxeo con vendas', 'patines en la rambla', 'botella y toalla en un banco', 'baile en el estudio', 'remo al amanecer', 'cuerda para saltar'],
+    tendencias: ['caminata con mochila', 'pilates con equipo de madera'],
+  },
+  escritorios: {
+    foto: 'Escritorio en uso, desde arriba, de frente o de lado: cables, notas, una taza a medias. Pantallas con formas abstractas, sin programas ni logotipos.',
+    temas: ['rincón de estudio en un cuarto pequeño', 'escritorio con luces de colores', 'mesa para dibujar', 'teclado mecánico de tonos pastel', 'escritorio de pie', 'dos pantallas con plantas', 'mesa de costura', 'escritorio en un armario', 'estudio de música en casa', 'tablero con herramientas', 'escritorio oscuro de madera', 'banco de electrónica', 'mesa compartida junto a la ventana'],
+    tendencias: ['escritorio de colores vivos', 'lámpara de los setenta'],
+  },
+  lectura: {
+    foto: 'Libros leídos, con lomos marcados y hojas dobladas. Portadas lisas o con dibujos abstractos, sin títulos legibles. Un lugar concreto y vivido.',
+    temas: ['pila de libros junto a la cama', 'librería de barrio', 'lectura en el tren', 'marcapáginas hechos a mano', 'estantería por colores', 'libro abierto en el pasto', 'club de lectura en una cocina', 'escalera de biblioteca', 'libros viejos en un puesto', 'manta, lámpara y novela', 'libro ilustrado abierto', 'apuntes con resaltador', 'hamaca con un libro'],
+    tendencias: ['rincón de lectura bajo la escalera', 'cuadernos de lectura decorados'],
+  },
+  frases: {
+    foto: 'Frase corta e inventada, muy legible, hecha con una técnica concreta: tinta, bordado, tiza, papel recortado, azulejo o luz de neón. Una sola frase, con aire alrededor.',
+    conTexto: true,
+    temas: ['frase de ánimo para el lunes', 'frase sobre descansar', 'frase bordada en tela', 'frase en neón sobre ladrillo', 'frase con letras recortadas', 'frase en una pizarra de café', 'frase sobre la amistad', 'frase pintada en azulejos', 'frase graciosa para la cocina', 'frase en una nota pegada', 'frase sobre empezar de nuevo', 'frase escrita en la arena', 'frase con flores alrededor'],
+    tendencias: ['letras gordas de los setenta', 'letra de cuaderno escolar'],
+  },
+  retro: {
+    foto: 'Objeto o lugar de otra época, con grano, color algo lavado y desgaste real. Sin marcas ni aparatos reconocibles por su fabricante.',
+    temas: ['tocadiscos con discos apilados', 'cámara analógica y rollos', 'cocina de los cincuenta', 'máquina de escribir', 'televisor con antena', 'cabina de teléfono', 'sala de juegos con luces', 'pista de patinaje de los setenta', 'motel con letrero de luz', 'radio de madera', 'casetes de colores', 'autocine al anochecer', 'cuarto de adolescente de los noventa', 'fotos instantáneas en la pared'],
+    tendencias: ['futuro imaginado en los sesenta', 'computadora vieja color crema'],
+  },
+  espacio: {
+    foto: 'Imagen del cosmos con escala y profundidad: polvo, gas, cráteres y sombra dura. Foto de telescopio, maqueta o ilustración pintada; nunca brillo de plástico.',
+    temas: ['nebulosa en tonos cobre', 'planeta con anillos visto de cerca', 'astronauta en un campo de flores', 'luna entre ramas', 'cometa sobre el desierto', 'estación espacial por dentro', 'mapa antiguo de constelaciones', 'invernadero en Marte', 'eclipse sobre el mar', 'galaxia en acuarela', 'telescopio en una azotea', 'huellas en polvo gris', 'planeta de hielo', 'sistema solar de papel'],
+    tendencias: ['afiche de viajes a otros planetas', 'meteoritos y minerales'],
+  },
+  curiosidades: {
+    foto: 'Algo que hace detenerse y mirar dos veces, mostrado con claridad y luz limpia. Puede ser real y raro, una miniatura, un truco óptico o un objeto imposible bien construido.',
+    temas: ['miniatura dentro de una nuez', 'escalera imposible', 'hongos que brillan', 'casa diminuta en una taza', 'mecanismo de reloj a la vista', 'fruta cortada como mosaico', 'nube dentro de una habitación', 'objetos ordenados por color', 'pueblo dentro de una maleta', 'sombra que cuenta otra cosa', 'burbuja congelada', 'arena vista al microscopio', 'mueble con forma de animal', 'laberinto visto desde arriba', 'ciudad de lápices'],
+    tendencias: ['mundos en miniatura', 'cosas que se ordenan solas'],
+  },
 }
 
-const textRule = (guide: Guide) => (guide.conTexto
-  ? 'Puede llevar de una a cinco palabras en español, bien escritas y entre comillas en "prompt". Palabras comunes, nunca el nombre de un negocio que exista.'
-  : 'Sin texto escrito dentro de la imagen.')
+const BRAND_RULE = 'Cuando el ambiente dice "con marca inventada", el producto o el letrero lleva una a la vista: invéntale un nombre de una sola palabra que no exista ni suene a una conocida, escrito entre comillas en "prompt", y un emblema simple y propio. Distinta en cada idea. En las demás ideas, producto liso.'
+
+function textRule(guide?: Guide): string {
+  const rules = [
+    guide?.conTexto && 'Puede llevar de una a cinco palabras en español, bien escritas y entre comillas en "prompt". Palabras comunes, nunca el nombre de un negocio que exista.',
+    guide?.marca && BRAND_RULE,
+    guide?.marca && !guide.conTexto && 'Fuera de eso, sin texto escrito.',
+  ].filter(Boolean)
+  return rules.join(' ') || 'Sin texto escrito dentro de la imagen.'
+}
 
 /** Categorías que no son fotos: ahí solo cambian los colores. */
-const DRAWN = new Set(['fondos', 'ilustracion', 'arte', 'diseno', 'fantasia'])
+const DRAWN = new Set(['fondos', 'ilustracion', 'arte', 'diseno', 'fantasia', 'frases', 'espacio'])
 /** Sin esto GPT lleva todo a madera, beige y luz de ventana, y la galería se ve igual de arriba abajo. */
 const LIGHT = ['mañana nublada, luz fría y pareja', 'sol directo de mediodía con sombras marcadas', 'luz de estudio suave y clara', 'anochecer azul con lámparas encendidas', 'interior con luz blanca y limpia', 'contraluz suave', 'sombra fresca al aire libre', 'mañana clara de verano', 'luz de ventana lateral', 'atardecer dorado']
 const COLOR = ['blanco limpio', 'colores vivos que contrastan', 'tonos pastel', 'fondo oscuro con el motivo bien iluminado', 'azules y verdes fríos', 'rosas y rojos', 'un solo color en todo', 'neutros claros', 'amarillos y naranjas alegres', 'madera y tonos tierra']
 
-export type Brief = { foto: string; texto: string; temas: string[]; ambientes: string[] }
+/** Puntos de partida al azar para lo que el bot inventa: un lugar o una materia, y una época o estilo. */
+const PLACES = ['mercado flotante', 'azotea', 'faro', 'invernadero', 'lavandería', 'muelle de pescadores', 'teleférico', 'cancha de barrio', 'desierto de sal', 'tienda de discos', 'vagón restaurante', 'observatorio', 'glaciar', 'playa de piedras', 'feria de pueblo', 'cine viejo', 'panadería de madrugada', 'selva', 'taller mecánico', 'jardín botánico', 'viñedo', 'estación de esquí', 'puerto de contenedores', 'casa en un árbol', 'mercado de pulgas', 'submarino', 'circo', 'granja', 'cueva', 'plaza con palomas']
+const THINGS = ['cobre', 'vidrio de color', 'mimbre', 'papel plegado', 'terciopelo', 'azulejo pintado', 'conchas', 'madera quemada', 'neón', 'corcho', 'semillas', 'resina', 'cuero gastado', 'cera', 'plumas', 'hielo', 'espejos', 'cuerda', 'metal oxidado', 'tiza', 'lana gruesa', 'botones', 'arena', 'cinta', 'piedra volcánica', 'especias', 'burbujas', 'papel periódico', 'mosaico', 'humo']
+const STYLES = ['años veinte', 'años setenta', 'años noventa', 'art déco', 'andino', 'japonés', 'mediterráneo', 'punk', 'barroco', 'nórdico', 'tropical', 'gótico', 'náutico', 'medieval', 'marroquí', 'caribeño', 'futurista', 'campesino', 'industrial', 'bohemio', 'africano', 'mexicano', 'circense', 'deportivo', 'surrealista', 'años cincuenta', 'victoriano', 'vaquero', 'de la India', 'pixelado']
+
+/** Una de cada tantas entradas de la guía es una tendencia. */
+const TREND_EVERY = 5
+
+/** Los temas de la guía en un orden fijo, con las tendencias intercaladas. */
+function ordered({ temas, tendencias = [] }: Guide): string[] {
+  const trends = [...tendencias]
+  return [...temas.flatMap((tema, i) => ((i + 1) % (TREND_EVERY - 1) === 0 && trends.length ? [tema, trends.shift()!] : [tema])), ...trends]
+}
+
+export type Brief = { foto?: string; texto: string; temas: string[]; ambientes: string[] }
 
 /**
  * Lo que se le pasa a GPT: cómo se fotografía, y un tema y un ambiente por idea.
- * Recuerda los temas ya dados: ninguno vuelve hasta que salgan todos los de su categoría.
+ * Un tema sale de la guía y el siguiente lo inventa el bot. `made` dice cuántas imágenes hay
+ * en la categoría: con eso sabe por dónde va en la guía sin guardar nada, y ningún tema vuelve.
  */
 export function createBriefer(random: () => number = Math.random) {
-  const decks = new Map<string, Record<'temas' | 'tendencias', string[]>>()
-  const shuffle = (list: string[]) =>
-    list.map((item) => ({ item, k: random() })).sort((a, b) => a.k - b.k).map(({ item }) => item)
   const cycle = (list: string[], count: number) => {
-    const mixed = shuffle(list)
+    const mixed = list.map((item) => ({ item, k: random() })).sort((a, b) => a.k - b.k).map(({ item }) => item)
     return Array.from({ length: count }, (_, i) => mixed[i % mixed.length]!)
   }
 
-  return (categoryId: string, count: number): Brief | undefined => {
-    if (!Object.hasOwn(GUIDES, categoryId)) return undefined
-    const guide = GUIDES[categoryId]!
-    const deck = decks.get(categoryId) ?? { temas: [], tendencias: [] }
-    decks.set(categoryId, deck)
-    const temas: string[] = []
-    const draw = (kind: 'temas' | 'tendencias') => {
-      if (!deck[kind].length) deck[kind] = shuffle((guide[kind] ?? []).filter((t) => !temas.includes(t)))
-      return deck[kind].pop()
-    }
-    for (let i = 0; i < count; i++) {
-      const tema = (random() < TREND_SHARE ? draw('tendencias') : undefined) ?? draw('temas') ?? draw('tendencias')
-      if (tema) temas.push(tema)
-    }
+  return (categoryId: string, count: number, made = 0): Brief => {
+    const guide = Object.hasOwn(GUIDES, categoryId) ? GUIDES[categoryId] : undefined
+    const list = guide ? ordered(guide) : []
+    const sparks = cycle([...PLACES, ...THINGS], count)
+    const styles = cycle(STYLES, count)
+    const temas = Array.from({ length: count }, (_, i) => {
+      const turn = made + i
+      return (turn % 2 === 0 ? list[turn / 2] : undefined) ?? `libre: ${sparks[i]}, ${styles[i]}`
+    })
     const colors = cycle(COLOR, count)
-    const ambientes = DRAWN.has(categoryId) ? colors : cycle(LIGHT, count).map((light, i) => `${light}; ${colors[i]}`)
-    return { foto: guide.foto, texto: textRule(guide), temas, ambientes }
+    const looks = DRAWN.has(categoryId) ? colors : cycle(LIGHT, count).map((light, i) => `${light}; ${colors[i]}`)
+    const ambientes = looks.map((look, i) => (guide?.marca && i % 2 === 0 ? `${look}; con marca inventada` : look))
+    return { ...(guide && { foto: guide.foto }), texto: textRule(guide), temas, ambientes }
   }
 }

@@ -26,6 +26,16 @@ const SUBJECTS: Record<string, string[]> = {
   diseno: ['Afiche tipográfico', 'Etiqueta para frasco', 'Hoja de stickers', 'Menú ilustrado', 'Camiseta estampada', 'Sello redondo'],
   negocios: ['Barbería moderna', 'Cafetería pequeña', 'Carrito de comida', 'Puesto de jugos', 'Tienda de ropa', 'Florería de barrio'],
   motos: ['Scooter en la ciudad', 'Moto clásica', 'Moto deportiva', 'Moto en la montaña', 'Casco sobre el asiento', 'Garaje con moto'],
+  viajes: ['Mochila lista', 'Callejón con faroles', 'Tren entre montañas', 'Mercado de especias', 'Cabaña sobre el agua', 'Mapa sobre la mesa'],
+  joyeria: ['Anillos apilados', 'Collar de cuentas', 'Aretes de resina', 'Pulsera tejida', 'Reloj clásico', 'Bolso de mimbre'],
+  zapatos: ['Zapatillas de lona', 'Botas de cuero', 'Sandalias trenzadas', 'Mocasines', 'Tacones bajos', 'Zuecos de madera'],
+  ejercicio: ['Rutina de yoga', 'Correr en el parque', 'Pesas en casa', 'Bicicleta de montaña', 'Natación', 'Estiramiento'],
+  escritorios: ['Escritorio de madera', 'Setup con luces', 'Rincón de estudio', 'Mesa para dibujar', 'Escritorio minimalista', 'Teclado de colores'],
+  lectura: ['Pila de libros', 'Té y novela', 'Librería de barrio', 'Marcapáginas', 'Lectura en la cama', 'Club de lectura'],
+  frases: ['Frase corta', 'Frase en la pared', 'Frase en papel', 'Frase bordada', 'Frase en neón', 'Frase en pizarra'],
+  retro: ['Radio antigua', 'Cámara analógica', 'Tocadiscos', 'Televisor viejo', 'Máquina de escribir', 'Diner de los cincuenta'],
+  espacio: ['Nebulosa', 'Planeta con anillos', 'Astronauta', 'Luna llena', 'Cometa', 'Estación espacial'],
+  curiosidades: ['Miniatura en una nuez', 'Escalera imposible', 'Reloj derretido', 'Hongo que brilla', 'Casa diminuta', 'Mecanismo a la vista'],
   fantasia: ['Castillo entre nubes', 'Dragón dormido', 'Bosque encantado', 'Puerta a otro mundo', 'Isla flotante', 'Biblioteca mágica'],
 }
 const LOOKS = ['en tonos tierra', 'en verde y crema', 'con luz de mañana', 'en azul profundo', 'con acentos dorados', 'en tonos pastel', 'en blanco y negro', 'con colores vivos', 'de estilo minimalista', 'con luz cálida', 'de estilo rústico', 'con aire retro']

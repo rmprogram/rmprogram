@@ -49,6 +49,10 @@ export interface AiProvider {
     count: number
     topic?: string
     avoid: string[]
+    /** Imágenes que ya tiene la categoría: marca por dónde va la guía. */
+    made?: number
+    /** Títulos de lo que más se guarda y descarga en la categoría, para aprender el gusto. */
+    liked?: string[]
   }): Promise<{ ideas: Idea[]; costUsd: number }>
   moderate(input: { text?: string; image?: Buffer }): Promise<{ allowed: boolean; reason?: string }>
   generate(input: { prompt: string; shape: Shape }): Promise<GeneratedImage>

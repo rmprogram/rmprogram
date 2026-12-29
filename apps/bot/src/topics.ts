@@ -1,6 +1,6 @@
 import { schema, type Db } from '@vizora/db'
 import { SEARCH_CREATE_THRESHOLD, FEED_PAGE_SIZE } from '@vizora/shared'
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, sql } from 'drizzle-orm'
 
 export type Topic = { categoryId: string; topic?: string }
 
@@ -11,6 +11,8 @@ const PER_DEMAND = 2
 const RECENT_DAYS = 14
 /** Pedidos distintos que cuentan de una misma persona, para que nadie decida solo lo que se crea. */
 const PER_PERSON = 3
+/** Categorías queridas entre las que se reparte la mitad de lo que no es demanda. */
+const LIKED_CATEGORIES = 6
 
 /** Categorías activas, primero las que tienen menos imágenes. */
 export async function activeCategories(db: Db) {
@@ -82,7 +84,18 @@ async function exhaustedCategories(db: Db, limit: number): Promise<string[]> {
   return rows.map((r) => r.id)
 }
 
-/** 60 % de la demanda (búsquedas y temas agotados) y el resto repartido entre categorías. */
+/** Categorías que más se guardan, descargan y comparten. La popularidad baja sola con los días. */
+async function likedCategories(db: Db): Promise<string[]> {
+  const { categories, images } = schema
+  const score = sql`sum(${images.popularity})`
+  const rows = await db.select({ id: categories.id }).from(categories)
+    .innerJoin(images, and(eq(images.categoryId, categories.id), eq(images.status, 'published'), gt(images.popularity, 0)))
+    .where(eq(categories.active, true))
+    .groupBy(categories.id).orderBy(desc(score), asc(categories.id)).limit(LIKED_CATEGORIES)
+  return rows.map((r) => r.id)
+}
+
+/** 60 % de la demanda (búsquedas y temas agotados). Del resto, la mitad a lo que más gusta y la mitad a lo que menos hay. */
 export async function chooseTopics(
   db: Db, count: number,
   /** Categoría más parecida a un texto, para lo que no coincide con nada. */
@@ -91,7 +104,7 @@ export async function chooseTopics(
   const categories = await activeCategories(db)
   if (!categories.length || count <= 0) return []
   const wanted = Math.round(count * DEMAND_SHARE)
-  const [searched, exhausted] = await Promise.all([scarceSearches(db, wanted), exhaustedCategories(db, wanted)])
+  const [searched, exhausted, liked] = await Promise.all([scarceSearches(db, wanted), exhaustedCategories(db, wanted), likedCategories(db)])
   const asked: Topic[] = []
   for (const [i, { topic, categoryId }] of searched.entries()) {
     asked.push({ topic, categoryId: categoryId ?? await guess?.(topic) ?? categories[i % categories.length]!.id })
@@ -101,6 +114,10 @@ export async function chooseTopics(
     ...exhausted.map((categoryId) => ({ categoryId })),
   ]
   const fromDemand = Array.from({ length: PER_DEMAND }, () => demand).flat().slice(0, wanted)
-  const spread = Array.from({ length: count - fromDemand.length }, (_, i) => ({ categoryId: categories[i % categories.length]!.id }))
+  const spread = Array.from({ length: count - fromDemand.length }, (_, i) => {
+    if (!liked.length) return { categoryId: categories[i % categories.length]!.id }
+    const turn = Math.floor(i / 2)
+    return { categoryId: i % 2 ? liked[turn % liked.length]! : categories[turn % categories.length]!.id }
+  })
   return [...fromDemand, ...spread]
 }
