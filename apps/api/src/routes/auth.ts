@@ -3,6 +3,7 @@ import type { Context } from 'hono'
 import { CLIENT_IP_HEADER, getAuth } from '../auth.ts'
 import { createRouter, type AppEnv, type Deps } from '../context.ts'
 import type { Env } from '../env.ts'
+import { canSendMail } from '../services/mailer.ts'
 import { network } from '../services/reports.ts'
 
 /** Errores de Better Auth que puede ver una persona: [código, mensaje]. */
@@ -18,6 +19,10 @@ const MESSAGES: Record<string, [string, string]> = {
   SESSION_EXPIRED: ['confirma-clave', 'Escribe tu contraseña para continuar.'],
   INVALID_ORIGIN: ['origen', 'No se puede hacer desde esta página.'],
   MISSING_OR_NULL_ORIGIN: ['origen', 'No se puede hacer desde esta página.'],
+}
+
+const NO_MAIL: ApiErrorBody = {
+  error: { code: 'sin-correo', message: 'Por ahora no podemos enviar correos, así que el enlace no te va a llegar. Inténtalo más adelante.' },
 }
 
 function translate(status: number, code = ''): ApiErrorBody {
@@ -59,7 +64,11 @@ export function authRoutes(deps: Deps) {
     const { method, url } = c.req.raw
     const body = method === 'GET' || method === 'HEAD' ? undefined : await c.req.arrayBuffer()
     const response = await auth.handler(new Request(url, { method, headers, body }))
-    if (response.status < 400) return response
+    if (response.status < 400) {
+      // Mejor decirlo que dejar a alguien esperando un correo. Igual para todos: no revela si la cuenta existe.
+      const promised = c.req.path.endsWith('/auth/request-password-reset')
+      return promised && !deps.mailer && !canSendMail(deps.env) ? c.json(NO_MAIL, 503) : response
+    }
 
     const detail = await response.json().catch(() => null) as { code?: string; message?: string } | null
     // Un correo mal escrito llega como error de validación genérico, con el campo en el texto.

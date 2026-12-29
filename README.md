@@ -42,7 +42,7 @@ El `Dockerfile` junta en un contenedor la web, la API, el bot que atiende el bus
 - `PUBLIC_URL` con la dirección pública y `BETTER_AUTH_SECRET` con un texto propio de 32 letras o más. Con una dirección `https://` el servidor no arranca si falta el secreto.
 - `TRUST_PROXY=true` si hay un proxy delante, o `first` en Railway.
 - El servidor corre en un solo proceso: los topes por conexión viven en su memoria.
-- La recuperación de contraseña necesita un proveedor de correo, que todavía no está conectado.
+- La recuperación de contraseña envía el correo por Brevo: pon `BREVO_API_KEY` y `MAIL_FROM`. Sin ellas, la pantalla avisa que no se puede enviar.
 - Durante la prueba, el límite de 5 USD es el total y no se renueva con el mes. Al subirlo desde el panel pasa a ser mensual.
 
 ## App de Android

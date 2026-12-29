@@ -179,7 +179,7 @@ describe('recuperar contraseña', () => {
     expect((await t.browser().signIn('olvido@prueba.test', 'otra-clave-9')).status).toBe(200)
   })
 
-  test('en producción sin proveedor registra el error sin mostrar el enlace y responde igual', async () => {
+  test('en producción sin proveedor dice que no puede enviar correos, exista o no la cuenta, y no muestra el enlace', async () => {
     const d = await createTestApp()
     const app = createApp({
       ...d, env: readEnv({ NODE_ENV: 'production', PUBLIC_URL: 'https://vizora.example', BETTER_AUTH_SECRET: 'x'.repeat(40) }),
@@ -191,7 +191,14 @@ describe('recuperar contraseña', () => {
     const out = vi.spyOn(console, 'log').mockImplementation(() => {})
     try {
       await post('/auth/sign-up/email', { email: 'prod@prueba.test', password: PASSWORD })
-      expect((await post('/auth/request-password-reset', { email: 'prod@prueba.test' })).status).toBe(200)
+      const known = await post('/auth/request-password-reset', { email: 'prod@prueba.test' })
+      const unknown = await post('/auth/request-password-reset', { email: 'nadie@prueba.test' })
+      expect([known.status, unknown.status]).toEqual([503, 503])
+      const answer = await known.text()
+      expect(answer).toBe(await unknown.text())
+      expect(JSON.parse(answer).error).toMatchObject({ code: 'sin-correo', message: expect.stringMatching(/no podemos enviar correos/i) })
+      // El enlace queda creado: el dueño puede sacarlo de la base.
+      expect(await d.db.select().from(schema.verification)).toHaveLength(1)
       const written = [...log.mock.calls, ...out.mock.calls].flat().join(' ')
       expect(written).toMatch(/no hay proveedor de correo/i)
       expect(written).not.toMatch(/token=/)
