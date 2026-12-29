@@ -8,7 +8,7 @@ import { api } from '../../lib/api.ts'
 import { RequestError } from '../../lib/http.ts'
 import { absoluteUrl, isApp } from '../../lib/platform.ts'
 import { NoPhotoAccess } from './errors.ts'
-import { hasSystemShare, saveToDevice, shareImage } from './share.ts'
+import { saveToDevice } from './share.ts'
 
 const ShareSheet = lazy(() => import('./ShareSheet.tsx').then((m) => ({ default: m.ShareSheet })))
 
@@ -17,10 +17,10 @@ export const LIST_ACTION = 'w-full justify-start gap-4 px-3'
 
 /** Descargar y Compartir: uno al lado del otro, o uno debajo del otro en una lista. */
 export function ShareActions({ image, list = false }: { image: ImageDetail; list?: boolean }) {
-  const [sheet, setSheet] = useState(false)
+  /** El botón que abrió el menú: en computadora sale pegado a él. */
+  const [opener, setOpener] = useState<Element>()
   const [saving, setSaving] = useState(false)
   const [denied, setDenied] = useState<NoPhotoAccess>()
-  const url = absoluteUrl(image.shareUrl)
   // El servidor suma los puntos. Si falla, a la persona no le cambia nada.
   const record = (kind: 'download' | 'share') => void api.event(kind, image.id).catch(() => {})
 
@@ -30,16 +30,6 @@ export function ShareActions({ image, list = false }: { image: ImageDetail; list
     void api.image(image.id).catch((error: unknown) => {
       if (error instanceof RequestError && error.status === 404) toastError(error)
     })
-  }
-
-  async function share() {
-    if (!hasSystemShare()) return setSheet(true)
-    try {
-      if (await shareImage(image) !== 'cancelled') record('share')
-    } catch {
-      if (isApp) toast('No pudimos compartir. Inténtalo otra vez.', { tone: 'error' })
-      else setSheet(true)
-    }
   }
 
   async function save() {
@@ -80,12 +70,12 @@ export function ShareActions({ image, list = false }: { image: ImageDetail; list
             {icon}Descargar
           </a>
         )}
-      <Button variant="ghost" size="lg" className={list ? LIST_ACTION : 'px-3'} aria-label="Compartir" title={list ? undefined : 'Compartir'} onClick={() => void share()}>
+      <Button variant="ghost" size="lg" className={list ? LIST_ACTION : 'px-3'} aria-label="Compartir" title={list ? undefined : 'Compartir'} aria-haspopup="dialog" onClick={(event) => setOpener(event.currentTarget)}>
         <Share aria-hidden className="size-6" />{list && 'Compartir'}
       </Button>
-      {sheet && (
+      {opener && (
         <Suspense>
-          <ShareSheet title={image.title} url={url} onShared={() => record('share')} onClose={() => setSheet(false)} />
+          <ShareSheet image={image} anchor={list ? null : opener} onShared={() => record('share')} onClose={() => setOpener(undefined)} />
         </Suspense>
       )}
       {denied && (

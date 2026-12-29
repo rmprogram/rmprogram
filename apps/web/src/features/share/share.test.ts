@@ -1,7 +1,8 @@
 import type { ImageDetail } from '@vizora/shared'
 import { afterEach, expect, test, vi } from 'vitest'
-import { imagePath, socialLinks } from './links.ts'
+import { imagePath, messengerLink, socialLinks } from './links.ts'
 import { shareImage } from './share.ts'
+import { placeUnder } from '../../components/place-under.ts'
 
 const image = { id: 'abc', title: 'Cocina & café', shareUrl: 'https://ejemplo.test/i/abc' } as ImageDetail
 
@@ -35,6 +36,25 @@ test('los enlaces de redes llevan el texto codificado', () => {
   for (const { href } of links) expect(new URL(href).protocol).toBe('https:')
   expect(new URL(links[0]!.href).searchParams.get('text')).toBe(`${image.title} ${image.shareUrl}`)
   expect(new URL(links[2]!.href).searchParams.get('url')).toBe(image.shareUrl)
+})
+
+test('Messenger recibe el enlace en el teléfono; en computadora se abre la bandeja', () => {
+  const phone = messengerLink(image.shareUrl, 'Mozilla/5.0 (Linux; Android 15) Mobile')
+  expect(phone).toBe(`fb-messenger://share/?link=${encodeURIComponent(image.shareUrl)}`)
+  expect(messengerLink(image.shareUrl, 'Mozilla/5.0 (Windows NT 10.0)')).toBe('https://www.facebook.com/messages/')
+})
+
+test('el recuadro queda bajo el botón, sin salirse de la pantalla', () => {
+  const screen = { width: 1000, height: 800 }
+  const box = { width: 400, height: 300 }
+  const button = (left: number, top: number) => ({ left, top, right: left + 40, bottom: top + 40 })
+  expect(placeUnder(button(480, 100), box, screen)).toEqual({ x: 300, y: 148 })
+  expect(placeUnder(button(0, 100), box, screen).x).toBe(12)
+  expect(placeUnder(button(960, 100), box, screen).x).toBe(588)
+  // Sin lugar abajo, sube encima del botón.
+  expect(placeUnder(button(480, 700), box, screen).y).toBe(392)
+  // Sin lugar en ninguno de los dos lados, se queda dentro.
+  expect(placeUnder(button(480, 300), box, { width: 1000, height: 500 }).y).toBe(188)
 })
 
 test('la app solo abre enlaces de imagen', () => {
