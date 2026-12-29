@@ -140,6 +140,17 @@ describe('límite de intentos', () => {
     }
     expect(statuses.at(-1)).toBe(429)
   })
+
+  test('con TRUST_PROXY=first cuenta quien llama y no los saltos internos del hosting', async () => {
+    const d = await createHttpApp({ TRUST_PROXY: 'first' })
+    const enter = async (ip: string) => (await d.browser({ ip }).signIn('nadie@prueba.test', 'equivocada')).status
+    try {
+      const same = []
+      for (let i = 0; i < 11; i++) same.push(await enter(`198.51.100.7, 203.0.113.${i}`))
+      expect(same.at(-1)).toBe(429)
+      expect(await enter('198.51.100.8, 203.0.113.1')).toBe(401)
+    } finally { await d.close() }
+  })
 })
 
 describe('recuperar contraseña', () => {

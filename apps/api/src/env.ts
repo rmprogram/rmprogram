@@ -8,8 +8,13 @@ const envSchema = z.object({
   NODE_ENV: z.string().default('development'),
   /** Puerto de la web en desarrollo: de ahí salen los orígenes y enlaces locales. */
   WEB_PORT: z.coerce.number().int().default(5173),
-  /** Solo detrás de un proxy propio: la dirección de quien llama se toma de x-forwarded-for. */
-  TRUST_PROXY: z.string().default('').transform((v) => v === 'true' || v === '1'),
+  /**
+   * Solo detrás de un proxy propio: la dirección de quien llama se toma de x-forwarded-for.
+   * Vale la última, la que añade el proxy. `first` es para hostings como Railway, que
+   * reemplazan la cabecera de quien llama y luego suman sus saltos internos.
+   */
+  TRUST_PROXY: z.string().default('').transform((v): 'first' | 'last' | false =>
+    v === 'first' ? 'first' : v === 'true' || v === '1' ? 'last' : false),
   /** Huellas SHA-256 del certificado de la app, separadas por comas. Con ellas se abren los enlaces en la app. */
   ANDROID_CERT_SHA256: z.string().default('').transform((v) => v.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)),
 })
