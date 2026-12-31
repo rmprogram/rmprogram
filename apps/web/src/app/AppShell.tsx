@@ -4,6 +4,7 @@ import { Toast } from '../components/Toast.tsx'
 import { authPrompt } from '../features/account/auth-prompt.ts'
 import { renewSessionOnce, watchSession } from '../features/account/session.ts'
 import { sendImpressionsOnLeave } from '../lib/impressions.ts'
+import { watchVisits } from '../lib/visits.ts'
 import { preloadScreens } from './screens.ts'
 import { BottomBar } from './BottomBar.tsx'
 import { FeedBar } from './FeedBar.tsx'
@@ -26,6 +27,7 @@ export function AppShell() {
     watchSession()
     renewSessionOnce()
     sendImpressionsOnLeave()
+    watchVisits()
     preloadScreens()
   }, [])
   // Cambiar de pantalla descarta lo que quedó pendiente de la anterior.

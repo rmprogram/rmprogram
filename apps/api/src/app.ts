@@ -19,6 +19,7 @@ import { pageRoutes } from './routes/pages.ts'
 import { reportRoutes } from './routes/reports.ts'
 import { searchRoutes } from './routes/search.ts'
 import { similarRoutes } from './routes/similar.ts'
+import { visitRoutes } from './routes/visits.ts'
 
 /** Direcciones desde las que llama la app instalada en el teléfono. */
 export const APP_ORIGINS = ['https://localhost', 'capacitor://localhost']
@@ -33,6 +34,7 @@ export function createApp(deps: Deps) {
     .route('/', downloadRoutes(deps))
     .use(identify(deps))
     .route('/', meRoutes(deps))
+    .route('/', visitRoutes(deps))
     .route('/', categoryRoutes(deps))
     .route('/', feedRoutes(deps))
     .route('/', similarRoutes(deps))

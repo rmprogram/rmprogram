@@ -76,6 +76,15 @@ export const viewers = table('viewers', {
   createdAt: createdAt(),
 })
 
+/** Cada vez que alguien entra. Seguir en la página o volver enseguida alarga la misma. */
+export const visits = table('visits', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  viewerId: uuid('viewer_id').notNull().references(() => viewers.id, { onDelete: 'cascade' }),
+  source: text('source', { enum: ['web', 'app'] }).notNull(),
+  startedAt: at('started_at').notNull().defaultNow(),
+  lastSeenAt: at('last_seen_at').notNull().defaultNow(),
+}, (t) => [index('visits_started_idx').on(t.startedAt), index('visits_viewer_idx').on(t.viewerId, t.lastSeenAt)])
+
 export const categories = table('categories', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),

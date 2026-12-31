@@ -29,7 +29,7 @@ test('las secciones caben en la pantalla', async ({ page }) => {
   const secciones = page.getByRole('navigation', { name: 'Secciones del panel' })
   await expect(page.getByRole('meter', { name: /^Gasto: (Este mes|Total de la prueba)$/ })).toBeVisible()
   await sinDesborde(page)
-  for (const nombre of ['Por revisar', 'Imágenes', 'Reportes', 'Categorías']) {
+  for (const nombre of ['Estadísticas', 'Por revisar', 'Imágenes', 'Reportes', 'Categorías']) {
     await secciones.getByRole('link', { name: new RegExp(`^${nombre}`) }).click()
     await expect(secciones.getByRole('link', { name: new RegExp(`^${nombre}`) })).toHaveAttribute('aria-current', 'page')
     await sinDesborde(page)

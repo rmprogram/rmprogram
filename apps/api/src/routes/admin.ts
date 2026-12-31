@@ -1,9 +1,10 @@
 import {
   adminImageInputSchema, adminImagesQuerySchema, categoryInputSchema, categoryPatchSchema, resolveInputSchema,
-  settingsInputSchema,
+  settingsInputSchema, statsQuerySchema,
 } from '@vizora/shared'
 import { ApiError, createRouter, requireOwner, valid, type Deps } from '../context.ts'
 import * as admin from '../services/admin.ts'
+import { stats } from '../services/stats.ts'
 
 const missing = () => new ApiError(404, 'no-existe', 'No encontramos lo que buscas.')
 
@@ -24,6 +25,8 @@ export function adminRoutes({ db, ai, storage, env }: Deps) {
   return createRouter()
     .use('/admin/*', requireOwner)
     .get('/admin/summary', async (c) => c.json(await admin.summary(db, ai)))
+    .get('/admin/stats', valid('query', statsQuerySchema), async (c) =>
+      c.json(await stats(panel, { zone: c.req.valid('query').zona })))
     .put('/admin/settings', valid('json', settingsInputSchema), async (c) => {
       const saved = await admin.saveSettings(db, c.req.valid('json'))
       if (!saved) throw new ApiError(400, 'limites', 'El límite del día no puede ser mayor que el del mes.')

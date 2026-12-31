@@ -9,15 +9,16 @@ import { LegalPage } from './LegalPage.tsx'
  */
 export function PrivacyPage() {
   return (
-    <LegalPage title="Privacidad" updated="29 de diciembre de 2026">
+    <LegalPage title="Privacidad" updated="31 de diciembre de 2026">
       <p>
         Aquí explicamos qué guarda {brand.name} cuando lo usas, para qué sirve y cómo borrarlo.
       </p>
 
       <h2>Qué guardamos si no tienes cuenta</h2>
       <p>
-        Tu navegador recibe un identificador al azar, sin tu nombre ni tu correo. Con él guardamos los temas que
-        elegiste, tus búsquedas, los reportes que envías y las imágenes que viste, abriste, descargaste o compartiste.
+        Tu navegador recibe un identificador al azar, sin tu nombre ni tu correo. Con él guardamos cuándo entras y si usas
+        la web o la app, los temas que elegiste, tus búsquedas, los reportes que envías y las imágenes que viste, abriste,
+        descargaste o compartiste.
       </p>
 
       <h2>Qué guardamos si creas una cuenta</h2>
@@ -32,7 +33,7 @@ export function PrivacyPage() {
       <h2>Para qué lo usamos</h2>
       <p>
         Para ordenar tu inicio según tus gustos y no repetirte imágenes. Las búsquedas también nos dicen qué temas
-        faltan en la galería. La dirección IP sirve para frenar intentos repetidos de entrar en cuentas ajenas.
+        faltan en la galería, y con las entradas contamos cuánta gente nos visita. La dirección IP sirve para frenar intentos repetidos de entrar en cuentas ajenas.
       </p>
       {adClient ? <Ads /> : <p>No mostramos anuncios ni usamos herramientas de seguimiento de otras empresas.</p>}
 

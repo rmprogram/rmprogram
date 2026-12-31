@@ -27,7 +27,7 @@ beforeEach(async () => {
 const summary = async () => await (await owner.get('/admin/summary')).json() as AdminSummary
 
 const ROUTES = [
-  ['GET', '/admin/summary'], ['GET', '/admin/images'], ['PATCH', '/admin/images/x'], ['GET', '/admin/reports'],
+  ['GET', '/admin/summary'], ['GET', '/admin/stats'], ['GET', '/admin/images'], ['PATCH', '/admin/images/x'], ['GET', '/admin/reports'],
   ['POST', '/admin/reports/x/resolve'], ['POST', '/admin/categories'], ['PATCH', '/admin/categories/autos'],
   ['PUT', '/admin/settings'],
 ] as const

@@ -31,9 +31,12 @@ export async function temaNuevo(page: Page): Promise<string> {
 export async function conCuenta(page: Page): Promise<string> {
   const correo = correoNuevo()
   const desde = direccion()
+  // La página puede estar en una web aparte, con otra dirección.
+  const { origin } = new URL(page.url().startsWith('http') ? page.url()
+    : process.env.E2E_URL ?? `http://localhost:${process.env.WEB_PORT ?? 5173}`)
   await expect(async () => {
     const respuesta = await page.request.post('/api/auth/sign-up/email', {
-      data: { email: correo, password: CLAVE }, headers: { origin: new URL(process.env.E2E_URL ?? `http://localhost:${process.env.WEB_PORT ?? 5173}`).origin, 'x-forwarded-for': desde },
+      data: { email: correo, password: CLAVE }, headers: { origin, 'x-forwarded-for': desde },
     })
     // Muchas pruebas seguidas pueden chocar con el límite de registros por minuto.
     expect(respuesta.ok(), await respuesta.text()).toBe(true)

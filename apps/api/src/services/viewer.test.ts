@@ -44,6 +44,14 @@ test('pasa todo a la cuenta y borra al visitante', async () => {
   expect(await t.db.select().from(viewers).where(eq(viewers.id, visitor))).toEqual([])
 })
 
+test('las visitas de antes de entrar quedan en la cuenta', async () => {
+  const user = await insertUser(t.db)
+  const visitor = await visitorWithHistory([])
+  await t.db.insert(schema.visits).values({ viewerId: visitor, source: 'web' })
+  const own = await resolveViewer(t.db, { headerId: visitor, userId: user.id })
+  expect(await t.db.select().from(schema.visits).where(eq(schema.visits.viewerId, own.id))).toHaveLength(1)
+})
+
 test('en una cuenta con historial suma sin duplicar vistas ni reportes y conserva sus temas', async () => {
   const user = await insertUser(t.db)
   const first = await resolveViewer(t.db, { headerId: await visitorWithHistory(['moda']), userId: user.id })

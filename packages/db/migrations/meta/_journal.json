@@ -22,6 +22,13 @@
       "when": 1798345752000,
       "tag": "0002_envio_en_duda",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798725367286,
+      "tag": "0003_visitas",
+      "breakpoints": true
     }
   ]
 }

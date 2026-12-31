@@ -2,6 +2,7 @@ import type {
   Board, CategoryItem, EventInput, Favorites, Feed, FeedInput, ImageDetail, Me, Page, ReportReason,
 } from '@vizora/shared'
 import { request, restart, start } from './http.ts'
+import { isApp } from './platform.ts'
 
 type Abort = { signal?: AbortSignal }
 /** Un tema o un texto. Sin nada, todo lo guardado. */
@@ -21,6 +22,8 @@ export const api = {
   /** Renueva la sesión. Es la única ruta que lo hace. */
   renewSession: () => request<unknown>('GET', '/auth/get-session'),
   setTopics: (topics: string[]) => request<Me>('PUT', '/me/topics', { json: { topics } }),
+  /** Avisa que alguien está en la página. El servidor decide si es una visita nueva. */
+  visit: () => request<void>('POST', '/visits', { json: { from: isApp ? 'app' : 'web' } }),
   categories: () => request<{ items: CategoryItem[] }>('GET', '/categories'),
   feed: (input: FeedInput) => request<Feed>('POST', '/feed', { json: input }),
   impressions: (imageIds: string[], keepalive = false) =>

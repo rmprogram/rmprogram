@@ -128,7 +128,7 @@ const card = {
   id: images.id, title: images.title, alt: images.alt, color: images.color, status: images.status, key: imageFiles.key,
 }
 
-type PanelDeps = { db: Db; storage: Storage; secret: string }
+export type PanelDeps = { db: Db; storage: Storage; secret: string }
 
 export async function listImages(
   { db, storage, secret }: PanelDeps,

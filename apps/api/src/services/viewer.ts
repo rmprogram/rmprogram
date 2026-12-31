@@ -3,7 +3,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const { viewers, events, impressions, searches, reports } = schema
+const { viewers, visits, events, impressions, searches, reports } = schema
 
 /** Visitante sin cuenta con ese identificador. */
 const anonymous = (id: string) => and(eq(viewers.id, id), isNull(viewers.userId))
@@ -53,6 +53,7 @@ async function merge(db: Db, guestId: string, ownId: string): Promise<void> {
     const [guest] = await tx.select({ topics: viewers.topics }).from(viewers).where(anonymous(guestId)).for('update')
     if (!guest) return
 
+    await tx.update(visits).set({ viewerId: ownId }).where(eq(visits.viewerId, guestId))
     await tx.update(events).set({ viewerId: ownId }).where(eq(events.viewerId, guestId))
     await tx.update(searches).set({ viewerId: ownId }).where(eq(searches.viewerId, guestId))
     // En orden fijo para que dos uniones a la misma cuenta no se bloqueen entre sí.

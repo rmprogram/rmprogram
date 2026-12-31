@@ -9,10 +9,11 @@ import { CategoriesSection } from './CategoriesSection.tsx'
 import { ImagesSection } from './ImagesSection.tsx'
 import { ReportsSection } from './ReportsSection.tsx'
 import { ReviewSection } from './ReviewSection.tsx'
+import { StatsSection } from './StatsSection.tsx'
 import { SummarySection } from './SummarySection.tsx'
 
 const TABS = [
-  ['resumen', 'Resumen'], ['revisar', 'Por revisar'], ['imagenes', 'Imágenes'], ['reportes', 'Reportes'], ['categorias', 'Categorías'],
+  ['resumen', 'Resumen'], ['estadisticas', 'Estadísticas'], ['revisar', 'Por revisar'], ['imagenes', 'Imágenes'], ['reportes', 'Reportes'], ['categorias', 'Categorías'],
 ] as const
 
 export function AdminPage() {
@@ -48,6 +49,7 @@ export function AdminPage() {
         ))}
       </nav>
       {tab === 'resumen' && <SummarySection summary={summary} />}
+      {tab === 'estadisticas' && <StatsSection />}
       {tab === 'revisar' && <ReviewSection total={summary.toReview} />}
       {tab === 'imagenes' && <ImagesSection categories={summary.categories} />}
       {tab === 'reportes' && <ReportsSection />}

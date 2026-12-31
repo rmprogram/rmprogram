@@ -1,5 +1,5 @@
 import type {
-  AdminCategory, AdminImages, AdminReports, AdminSettings, AdminSummary, ImageStatus,
+  AdminCategory, AdminImages, AdminReports, AdminSettings, AdminStats, AdminSummary, ImageStatus,
 } from '@vizora/shared'
 import { request } from '../../lib/http.ts'
 import { keys, queryClient } from '../../lib/query.ts'
@@ -10,6 +10,8 @@ export type ImageFilters = { status: string; category: string }
 
 export const adminApi = {
   summary: () => request<AdminSummary>('GET', '/admin/summary'),
+  /** Los días se cuentan con la hora de este aparato. */
+  stats: () => request<AdminStats>('GET', `/admin/stats?zona=${id(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')}`),
   saveSettings: (patch: Partial<AdminSettings>) => request<AdminSettings>('PUT', '/admin/settings', { json: patch }),
   images: ({ status, category }: ImageFilters, offset: number) => {
     const params = new URLSearchParams({ offset: String(offset) })
@@ -30,6 +32,7 @@ export const adminApi = {
 export const panelKeys = {
   all: ['panel'] as const,
   summary: ['panel', 'resumen'] as const,
+  stats: ['panel', 'estadisticas'] as const,
   images: (filters: ImageFilters) => ['panel', 'imagenes', filters] as const,
   reports: ['panel', 'reportes'] as const,
 }

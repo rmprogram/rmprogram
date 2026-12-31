@@ -70,6 +70,28 @@ export type AdminSummary = {
   toReview: number
 }
 
+export const visitInputSchema = z.object({ from: z.enum(['web', 'app']) })
+/** Los días se cuentan con la hora de quien mira el panel. */
+export const statsQuerySchema = z.object({ zona: z.string().max(64).default('UTC') })
+export const STATS_DAYS = 30
+
+export type Entries = { people: number; visits: number }
+/** Nunca incluye al dueño ni a los robots. */
+export type AdminStats = {
+  zone: string
+  /** Primera entrada contada. Nulo si todavía no hay ninguna. */
+  since: string | null
+  totals: { today: Entries; week: Entries; month: Entries; all: Entries }
+  /** Los últimos 30, del más viejo a hoy. `day` es AAAA-MM-DD. */
+  days: (Entries & { day: string })[]
+  /** De las personas de esos 30 días, cuántas usaron la app. */
+  app: number
+  actions: { open: number; save: number; download: number; share: number; search: number; accounts: number }
+  /** `results`: cuántas imágenes salieron la última vez. */
+  searches: { query: string; people: number; results: number }[]
+  images: { id: string; title: string; alt: string; color: string; thumb: string; total: number }[]
+}
+
 export type AdminImage = {
   id: string
   title: string
